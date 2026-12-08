@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { signInWithEmailAndPassword, setPersistence, browserSessionPersistence } from 'firebase/auth';
-import { auth } from '../firebaseConfig';
+import { auth } from '../firebaseClient';
 
 export default function AdminLogin() {
     const [email, setEmail] = useState('');

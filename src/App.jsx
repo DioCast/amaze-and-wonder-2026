@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { auth } from './firebaseConfig';
+import { auth } from './firebaseClient';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
 import MainSite from './components/MainSite';
 import AdminLogin from './components/AdminLogin';

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import EventCard from './EventCard';
 import { collection, query, where, orderBy, limit, onSnapshot } from 'firebase/firestore';
-import { db } from '../firebaseConfig';
+import { db } from '../firebaseClient';
 
 export default function UpcomingEventsGrid() {
     const [events, setEvents] = useState([]);

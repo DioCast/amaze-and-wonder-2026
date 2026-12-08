@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 // import { getAuth } from 'firebase/auth';
 import { doc, updateDoc, arrayUnion } from 'firebase/firestore';
-import { db, auth } from '../firebaseConfig';
+import { db, auth } from '../firebaseClient';
 import ClientContactControls from './ClientContactControls';
 import EventDetailsControls from './EventDetailsControls';
 import FinancialControls from './FinancialControls';

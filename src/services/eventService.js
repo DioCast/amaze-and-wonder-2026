@@ -1,0 +1,167 @@
+import {
+  collection,
+  query,
+  where,
+  orderBy,
+  limit,
+  onSnapshot,
+  getDocs,
+} from "firebase/firestore";
+import { db } from "../firebaseClient.js";
+
+// Production Firestore collection name (kept distinct from the sandbox collection)
+const BOOKINGS_COLLECTION = "bookings";
+
+// Matches strict YYYY-MM-DD strings so missing or "TBD" dates don't disrupt sorting
+const ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Helper: Safely extracts epoch milliseconds from a Firestore Timestamp,
+ * Date object, or string so client-side sorting never crashes on partial data.
+ */
+function getTimestampMs(value) {
+  if (!value) return 0;
+  if (typeof value.toMillis === "function") return value.toMillis();
+  if (typeof value.seconds === "number") return value.seconds * 1000;
+  const parsed = new Date(value).getTime();
+  return Number.isNaN(parsed) ? 0 : parsed;
+}
+
+/**
+ * Real-time listener for the Admin Events Pipeline.
+ * Fetches the full bookings collection without a server-side orderBy so records
+ * with missing/null eventDates are never silently dropped by Firestore, then
+ * applies a two-tier client-side sort:
+ *   - Tier 1: "Pending" leads pinned to the top, newest createdAt first.
+ *   - Tier 2: All other statuses below, sorted by eventDate descending.
+ */
+export function subscribeToEvents(callback, onError) {
+  const q = query(collection(db, BOOKINGS_COLLECTION));
+
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const events = snapshot.docs.map((doc) => ({
+        id: doc.id,
+        ...doc.data(),
+      }));
+
+      // Apply two-tier operational sorting for the admin dashboard
+      events.sort((a, b) => {
+        const isPendingA = (a.eventStatus || "Pending") === "Pending";
+        const isPendingB = (b.eventStatus || "Pending") === "Pending";
+
+        // Keep all Pending leads grouped at the top of the table
+        if (isPendingA && !isPendingB) return -1;
+        if (!isPendingA && isPendingB) return 1;
+
+        // Tier 1: Sort Pending leads by submission time (newest first)
+        if (isPendingA && isPendingB) {
+          return getTimestampMs(b.createdAt) - getTimestampMs(a.createdAt);
+        }
+
+        // Tier 2: Sort all other statuses by eventDate descending (YYYY-MM-DD)
+        // Non-ISO values (null, "", "TBD") normalize to "" and sink to the bottom
+        const dateA = ISO_DATE_REGEX.test(a.eventDate) ? a.eventDate : "";
+        const dateB = ISO_DATE_REGEX.test(b.eventDate) ? b.eventDate : "";
+
+        if (dateB !== dateA) {
+          return dateB.localeCompare(dateA);
+        }
+
+        // Tie-breaker: If two events share the same date (or both lack one),
+        // show the most recently submitted record first
+        return getTimestampMs(b.createdAt) - getTimestampMs(a.createdAt);
+      });
+
+      callback(events);
+    },
+    (error) => {
+      console.error("Error fetching pipeline events:", error);
+      if (onError) onError(error);
+    },
+  );
+}
+
+/**
+ * Real-time listener for public Upcoming Events.
+ * Strictly surfaces up to 4 Confirmed, Published events on or after today.
+ * Note: Requires a Firestore composite index on (eventStatus, isPublished, eventDate ASC).
+ */
+export function subscribeToUpcomingEvents(callback, onError) {
+  const today = new Date().toISOString().split("T")[0];
+  const q = query(
+    collection(db, BOOKINGS_COLLECTION),
+    where("eventStatus", "==", "Confirmed"),
+    where("isPublished", "==", true),
+    where("eventDate", ">=", today),
+    orderBy("eventDate", "asc"),
+    limit(4),
+  );
+
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const events = snapshot.docs.map((doc) => ({
+        id: doc.id,
+        ...doc.data(),
+      }));
+
+      callback(events);
+    },
+    (error) => {
+      console.error("Firestore Index Error (Upcoming):", error);
+      if (onError) onError(error);
+    },
+  );
+}
+
+/**
+ * Real-time listener for public Past Events.
+ * Strictly surfaces up to 4 Completed, Published events prior to today.
+ * Note: Requires a Firestore composite index on (eventStatus, isPublished, eventDate DESC).
+ */
+export function subscribeToPastEvents(callback, onError) {
+  const today = new Date().toISOString().split("T")[0];
+  const q = query(
+    collection(db, BOOKINGS_COLLECTION),
+    where("eventStatus", "==", "Completed"),
+    where("isPublished", "==", true),
+    where("eventDate", "<", today),
+    orderBy("eventDate", "desc"),
+    limit(4),
+  );
+
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const events = snapshot.docs.map((doc) => ({
+        id: doc.id,
+        ...doc.data(),
+      }));
+
+      callback(events);
+    },
+    (error) => {
+      console.error("Firestore Index Error (Past):", error);
+      if (onError) onError(error);
+    },
+  );
+}
+
+/**
+ * One-time fetch utility: Retrieves all booking records ordered by newest first.
+ * Retained for parity with the Demo service layer for future admin tools or exports.
+ */
+export async function fetchEventsOnce() {
+  const q = query(
+    collection(db, BOOKINGS_COLLECTION),
+    orderBy("createdAt", "desc"),
+  );
+
+  const snapshot = await getDocs(q);
+  return snapshot.docs.map((doc) => ({
+    id: doc.id,
+    ...doc.data(),
+  }));
+}

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { collection, onSnapshot, query, orderBy } from 'firebase/firestore';
-import { db } from '../firebaseConfig';
+import { db } from '../firebaseClient';
 import EventManager from './EventManager';
 
 export default function EventsPipelineDashboard() {
