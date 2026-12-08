@@ -5,7 +5,7 @@ import MainSite from './components/MainSite';
 import AdminLogin from './components/AdminLogin';
 import EventsPipeline from './components/EventsPipeline';
 import AIBookingIntake from './components/AIBookingIntake';
-import UpcomingEventsGrid from './components/UpcomingEventsGrid';
+import EventsGrid from './components/EventsGrid';
 
 export default function App() {
   const [user, setUser] = useState(null);
@@ -120,9 +120,10 @@ export default function App() {
         <div className="pt-[100px]">
           {user ? (
             <div className="max-w-7xl mx-auto px-6 pb-12 flex flex-col gap-6">
-              <UpcomingEventsGrid />
-              <EventsPipeline />
               <AIBookingIntake />
+              <EventsPipeline />
+              <EventsGrid variant="upcoming" />
+              <EventsGrid variant="past" />
             </div>
           ) : (
             <AdminLogin />

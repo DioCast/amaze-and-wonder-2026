@@ -1,41 +1,78 @@
 import React from 'react';
 
-const formatEventDateTime = (dateStr, timeStr) => {
+/**
+ * Formats an upcoming event's date and optional 24-hour time string
+ * (e.g., "2026-10-12", "19:30" -> "Mon, Oct 12 • 7:30 PM").
+ * Guards against non-ISO values like "TBD" so "Invalid Date" never renders.
+ */
+const formatUpcomingDateTime = (dateStr, timeStr) => {
     if (!dateStr) return '';
-    try {
-        const dateObj = new Date(`${dateStr}T00:00:00`);
-        const formattedDate = dateObj.toLocaleDateString('en-US', {
-            weekday: 'short', month: 'short', day: 'numeric'
-        });
 
-        let formattedTime = '';
-        if (timeStr) {
-            const [hours, minutes] = timeStr.split(':');
-            const h = parseInt(hours, 10);
+    const dateObj = new Date(`${dateStr}T00:00:00`);
+    if (Number.isNaN(dateObj.getTime())) return dateStr;
+
+    const formattedDate = dateObj.toLocaleDateString('en-US', {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric',
+    });
+
+    let formattedTime = '';
+    if (timeStr && timeStr.includes(':')) {
+        const [hours, minutes] = timeStr.split(':');
+        const h = parseInt(hours, 10);
+        if (!Number.isNaN(h)) {
             const ampm = h >= 12 ? 'PM' : 'AM';
             const h12 = h % 12 || 12;
-            const minStr = minutes === '00' ? '' : `:${minutes}`;
+            const minStr = !minutes || minutes === '00' ? '' : `:${minutes}`;
             formattedTime = ` • ${h12}${minStr} ${ampm}`;
         }
-        return `${formattedDate}${formattedTime}`;
-    } catch (e) {
-        return `${dateStr} • ${timeStr}`;
     }
+
+    return `${formattedDate}${formattedTime}`;
 };
 
-export default function EventCard({ event }) {
-    // 1. Added ticketPrice to the destructuring assignment
-    const { imageURL, eventTitle, eventVenueName, eventDate, eventTime, eventOverview, ticketURL, ticketPrice } = event;
+/**
+ * Formats a past event's date as a compact MM/DD/YYYY string with no time
+ * (e.g., "2025-10-12" -> "10/12/2025").
+ */
+const formatPastDate = (dateStr) => {
+    if (!dateStr) return '';
+
+    const dateObj = new Date(`${dateStr}T00:00:00`);
+    if (Number.isNaN(dateObj.getTime())) return dateStr;
+
+    return dateObj.toLocaleDateString('en-US', {
+        month: '2-digit',
+        day: '2-digit',
+        year: 'numeric',
+    });
+};
+
+export default function EventCard({ event, variant = 'upcoming' }) {
+    const isPast = variant === 'past';
+    const {
+        imageURL,
+        eventTitle,
+        eventVenueName,
+        eventDate,
+        eventTime,
+        eventOverview,
+        ticketURL,
+        ticketPrice,
+    } = event;
 
     return (
         <div className="flex flex-col bg-[#2a2828] rounded-xl border border-[#444] overflow-hidden w-full h-full shadow-md">
-
-            {/* 16:9 Landscape Image Container */}
-            <div className="w-full aspect-[16/9] bg-[#1a1a1a] relative shrink-0">
+            {/* Upcoming uses a 16:9 widescreen frame; Past uses 4:3 for a compact, squarish tile */}
+            <div
+                className={`w-full ${isPast ? 'aspect-[4/3]' : 'aspect-[16/9]'
+                    } bg-[#1a1a1a] relative shrink-0`}
+            >
                 {imageURL ? (
                     <img
                         src={imageURL}
-                        alt={eventTitle}
+                        alt={eventTitle || 'Event image'}
                         className="absolute inset-0 w-full h-full object-cover"
                     />
                 ) : (
@@ -46,27 +83,44 @@ export default function EventCard({ event }) {
             </div>
 
             {/* Card Text Content */}
-            <div className="flex flex-col flex-1 p-5">
-                <h3 className="text-[1.15rem] font-bold text-white leading-tight mb-2">
+            <div className={`flex flex-col flex-1 ${isPast ? 'p-4' : 'p-5'}`}>
+                <h3
+                    className={`font-bold text-white leading-tight ${isPast ? 'text-base mb-1.5 line-clamp-2' : 'text-[1.15rem] mb-2'
+                        }`}
+                >
                     {eventTitle || 'Event Title TBD'}
                 </h3>
 
-                <div className="mb-3">
-                    <p className="text-[0.95rem] font-bold text-gray-200 mb-1">
-                        {formatEventDateTime(eventDate, eventTime)}
+                {isPast ? (
+                    /* Past variant: simple MM/DD/YYYY date only (no time or venue) */
+                    <p className="text-xs font-semibold text-gray-300 mb-2">
+                        {formatPastDate(eventDate)}
                     </p>
-                    <p className="text-sm font-medium text-gray-400">
-                        {eventVenueName || 'Venue TBD'}
-                    </p>
-                </div>
+                ) : (
+                    /* Upcoming variant: full weekday/date/time + venue name */
+                    <div className="mb-3">
+                        <p className="text-[0.95rem] font-bold text-gray-200 mb-1">
+                            {formatUpcomingDateTime(eventDate, eventTime)}
+                        </p>
+                        <p className="text-sm font-medium text-gray-400">
+                            {eventVenueName || 'Venue TBD'}
+                        </p>
+                    </div>
+                )}
 
-                {/* line-clamp-3 automatically handles the text truncation with an ellipsis */}
-                <p className="text-sm text-gray-300 mb-6 line-clamp-3">
+                {/* Short clamped overview keeps card heights uniform across each row */}
+                <p
+                    className={
+                        isPast
+                            ? 'text-xs text-gray-400 line-clamp-2'
+                            : 'text-sm text-gray-300 mb-6 line-clamp-3'
+                    }
+                >
                     {eventOverview || 'No description provided.'}
                 </p>
 
-                {/* Ticket Info & Button (Conditionally Rendered) */}
-                {ticketURL && (
+                {/* Ticket Info & Button (Upcoming events only) */}
+                {!isPast && ticketURL && (
                     <div className="mt-auto pt-2">
                         <div className="text-sm font-bold text-white mb-2">
                             {Number(ticketPrice) > 0
