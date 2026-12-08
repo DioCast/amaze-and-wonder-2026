@@ -1,19 +1,19 @@
 import React, { useState, useEffect } from 'react';
-// import { getAuth } from 'firebase/auth';
 import { doc, updateDoc, arrayUnion } from 'firebase/firestore';
 import { db, auth } from '../firebaseClient';
 import ClientContactControls from './ClientContactControls';
-import EventDetailsControls from './EventDetailsControls';
+import EventCoreDetails from './EventCoreDetails';
 import FinancialControls from './FinancialControls';
 import OtherDetailsControls from './OtherDetailsControls';
 
 export default function EventManager({ isOpen, onClose, eventData }) {
-  // 1. ALL State Hooks must go here at the very top
-  // Audit History
+  // 1. ALL State Hooks must go here at the very top (strictly before any early return)
+  // Audit History drawer visibility
   const [showHistory, setShowHistory] = useState(false);
 
-  // Top-Level State Hooks for ALL editable fields
+  // Top-Level State Hooks for core workflow status, publishing, and audit note
   const [eventStatus, setEventStatus] = useState(eventData?.eventStatus || 'Pending');
+  const [isPublished, setIsPublished] = useState(Boolean(eventData?.isPublished));
   const [auditNote, setAuditNote] = useState('');
 
   // Client Contact Details States
@@ -23,7 +23,7 @@ export default function EventManager({ isOpen, onClose, eventData }) {
   const [clientPhone, setClientPhone] = useState(eventData?.clientPhone || '');
   const [clientEmail, setClientEmail] = useState(eventData?.clientEmail || '');
 
-  // Event Details State (passed down to EventDetailsControls as props)
+  // Event Core Details States (passed down to EventCoreDetails as props)
   const [eventTime, setEventTime] = useState(eventData?.eventTime || '');
   const [eventTitle, setEventTitle] = useState(eventData?.eventTitle || '');
   const [eventType, setEventType] = useState(eventData?.eventType || '');
@@ -33,19 +33,21 @@ export default function EventManager({ isOpen, onClose, eventData }) {
   // Financial States (passed down to FinancialControls as props)
   const [quotedPrice, setQuotedPrice] = useState(eventData?.eventQuotePrice || '');
   const [agreedPrice, setAgreedPrice] = useState(eventData?.eventAgreedPrice || '');
-  const [paidBalance, setPaidBalance] = useState(eventData?.eventPaidBalance || ''); // New State
+  const [paidBalance, setPaidBalance] = useState(eventData?.eventPaidBalance || '');
   const [depositRequired, setDepositRequired] = useState(eventData?.eventDeposit || '');
   const [isDepositSatisfiedChecked, setIsDepositSatisfied] = useState(eventData?.isDepositSatisfied || false);
 
-  // Other Details State (passed down to OtherDetailsControls as props)
+  // Other Details States (passed down to OtherDetailsControls as props)
   const [imageURL, setImageURL] = useState(eventData?.imageURL || '');
   const [ticketURL, setTicketURL] = useState(eventData?.ticketURL || '');
   const [ticketPrice, setTicketPrice] = useState(eventData?.ticketPrice || '');
   const [eventOverview, setEventOverview] = useState(eventData?.eventOverview || '');
 
+  // Sync local form state whenever a different event record is opened in the drawer
   useEffect(() => {
     if (eventData) {
       setEventStatus(eventData.eventStatus || 'Pending');
+      setIsPublished(Boolean(eventData.isPublished));
       setEventDate(eventData.eventDate || '');
       setEventSize(eventData.eventSize || '');
       setClientName(eventData.clientName || '');
@@ -58,19 +60,21 @@ export default function EventManager({ isOpen, onClose, eventData }) {
       setEventVenueAddress(eventData.eventVenueAddress || '');
       setQuotedPrice(eventData.eventQuotePrice || '');
       setAgreedPrice(eventData.eventAgreedPrice || '');
-      setPaidBalance(eventData.eventPaidBalance || ''); // New Reset
+      setPaidBalance(eventData.eventPaidBalance || '');
       setDepositRequired(eventData.eventDeposit || '');
       setIsDepositSatisfied(eventData.isDepositSatisfied || false);
       setImageURL(eventData.imageURL || '');
       setTicketURL(eventData.ticketURL || '');
-      setTicketPrice(eventData?.ticketPrice || '');
+      setTicketPrice(eventData.ticketPrice || '');
       setEventOverview(eventData.eventOverview || '');
       // Load the draft for this specific event ID, or default to empty string
-      setAuditNote(localStorage.getItem(`auditNote_${eventData.id}`) || ''); // Clears the audit note for the new record
-      setShowHistory(false); // Forces the panel closed on new record
+      setAuditNote(localStorage.getItem(`auditNote_${eventData.id}`) || '');
+      // Force the history overlay closed when switching records
+      setShowHistory(false);
     }
   }, [eventData]);
 
+  // Persist unsaved audit-note drafts per event ID so accidental closes don't lose work
   useEffect(() => {
     if (eventData?.id) {
       if (auditNote) {
@@ -81,7 +85,7 @@ export default function EventManager({ isOpen, onClose, eventData }) {
     }
   }, [auditNote, eventData]);
 
-  // Automatically resets the history panel when the modal closes
+  // Automatically reset the history panel when the drawer closes
   useEffect(() => {
     if (!isOpen) {
       setShowHistory(false);
@@ -91,10 +95,9 @@ export default function EventManager({ isOpen, onClose, eventData }) {
   // Early return strictly AFTER hooks
   if (!isOpen || !eventData) return null;
 
-  // Get Active User Info.  Falls back to 'Admin' if Firebase Auth isn't active on this demo yet
+  // Resolve the active Firebase Auth user for audit attribution (defaults to 'Admin')
   let activeUser = 'Admin';
   try {
-    // Capture the Active User
     if (auth && auth.currentUser) {
       if (auth.currentUser.displayName) {
         activeUser = auth.currentUser.displayName;
@@ -113,15 +116,18 @@ export default function EventManager({ isOpen, onClose, eventData }) {
     console.warn("Firebase Auth error. Defaulting to 'Admin'.");
   }
 
-  // Detect Changes (Change Data Capture)
+  // Detect Changes (Change Data Capture) to build an automatic audit trail entry
   const changes = [];
-  // Core Status
+  // Core Status & Public Visibility
   if (eventStatus !== (eventData.eventStatus || 'Pending')) changes.push(`Status to "${eventStatus}"`);
+  if (isPublished !== Boolean(eventData.isPublished)) {
+    changes.push(`Publish status to "${isPublished ? 'Published' : 'Unpublished'}"`);
+  }
   // Client Contact
   if (clientName !== (eventData.clientName || '' || 'Unknown')) changes.push(`Contact Name to "${clientName}"`);
   if (clientPhone !== (eventData.clientPhone || '' || 'Unknown')) changes.push(`Contact Phone to "${clientPhone}"`);
   if (clientEmail !== (eventData.clientEmail || '' || 'Unknown')) changes.push(`Contact Email to "${clientEmail}"`);
-  // Event Details
+  // Event Core Details
   if (eventTitle !== (eventData.eventTitle || '' || 'TBD')) changes.push(`Event Title to "${eventTitle}"`);
   if (eventType !== (eventData.eventType || '')) changes.push(`Event Type to "${eventType}"`);
   if (eventDate !== (eventData.eventDate || '' || 'TBD')) changes.push(`Event Date to "${eventDate}"`);
@@ -133,7 +139,7 @@ export default function EventManager({ isOpen, onClose, eventData }) {
   if (Number(quotedPrice) !== (eventData.eventQuotePrice || 0)) changes.push(`Quoted Price to $${quotedPrice}`);
   if (Number(agreedPrice) !== (eventData.eventAgreedPrice || 0)) changes.push(`Agreed Price to $${agreedPrice}`);
 
-  // Dynamic Paid Balance Tracker
+  // Dynamic Paid Balance Tracker: logs exact delta and recalculated remaining balance
   const oldPaidBalance = eventData.eventPaidBalance || 0;
   const newPaidBalance = Number(paidBalance) || 0;
 
@@ -153,9 +159,8 @@ export default function EventManager({ isOpen, onClose, eventData }) {
   if (ticketURL !== (eventData.ticketURL || '')) changes.push(`Ticket URL to "${ticketURL}"`);
   if (Number(ticketPrice) !== (eventData.ticketPrice || 0)) changes.push(`Ticket Price to $${ticketPrice}`);
   if (eventOverview !== (eventData.eventOverview || '')) changes.push(`Overview to "${eventOverview}"`);
-  // You can replicate the 'if' statement above for any other fields you want tracked strictly.
 
-  // Format the Final Audit String
+  // Format the Final Audit String (also gates the Save button so empty saves are blocked)
   const systemLog = changes.length > 0
     ? `Updated ${changes.join(', ')}.`
     : '';
@@ -167,21 +172,19 @@ export default function EventManager({ isOpen, onClose, eventData }) {
   // The Save Handler Function
   const handleSaveUpdate = async () => {
     try {
-
-
-      // Execute Database Write
-      // Targets 'bookings' to match your EventsPipeline listener
+      // Targets 'bookings' to match your EventsPipeline / eventService listener
       const eventRef = doc(db, 'bookings', eventData.id);
 
       await updateDoc(eventRef, {
-        // 1. Core Status
+        // 1. Core Status & Public Visibility
         eventStatus: eventStatus,
+        isPublished: isPublished,
         auditNote: auditNote,
         // 2. Client Contact
         clientName: clientName,
         clientPhone: clientPhone,
         clientEmail: clientEmail,
-        // 3. Event Details
+        // 3. Event Core Details
         eventTitle: eventTitle,
         eventType: eventType,
         eventDate: eventDate,
@@ -192,7 +195,7 @@ export default function EventManager({ isOpen, onClose, eventData }) {
         // 4. Financials
         eventQuotePrice: Number(quotedPrice),
         eventAgreedPrice: Number(agreedPrice),
-        eventPaidBalance: Number(paidBalance), // New DB Field
+        eventPaidBalance: Number(paidBalance),
         eventDeposit: Number(depositRequired),
         isDepositSatisfied: isDepositSatisfiedChecked,
         // 5. Other Details
@@ -202,15 +205,16 @@ export default function EventManager({ isOpen, onClose, eventData }) {
         eventOverview: eventOverview,
         // 6. System Data
         lastModified: new Date(),
-        // Appends to the history array instead of overwriting
+        // Appends to the immutable history array instead of overwriting
         statusHistory: arrayUnion({
           status: eventStatus,
           note: finalAuditNote,
-          user: activeUser, // Injects the user dynamically
+          user: activeUser,
           timestamp: new Date()
         })
       });
 
+      // Clear local draft once Firestore write succeeds
       localStorage.removeItem(`auditNote_${eventData.id}`);
 
       console.log("Database synced and history logged successfully.");
@@ -220,12 +224,10 @@ export default function EventManager({ isOpen, onClose, eventData }) {
     }
   };
 
-  // const inputStyle = { width: '100%', padding: '0.5rem', backgroundColor: '#1a1a1a', border: '1px solid #444', color: '#FFFFFF', borderRadius: '0.25rem', fontSize: '0.875rem', outline: 'none', marginTop: '0.25rem' };
-
-  // 4. The UI Render
+  // Drawer UI Render (layout and footer styles centralized in src/styles/global.css)
   return (
-    <div style={{ position: 'fixed', inset: 0, zIndex: 100, backgroundColor: 'rgba(0, 0, 0, 0.5)' }}>
-      <div style={{ position: 'fixed', top: 0, bottom: 0, right: 0, zIndex: 110, width: '100%', maxWidth: '28rem', backgroundColor: '#1a1a1a', boxShadow: '-10px 0 25px rgba(0,0,0,0.5)', display: 'flex', flexDirection: 'column' }}>
+    <div className="drawer-backdrop">
+      <div className="drawer-panel">
 
         {/* Header */}
         <div className="relative p-6 border-b border-[#333]">
@@ -238,7 +240,7 @@ export default function EventManager({ isOpen, onClose, eventData }) {
             ✕
           </button>
 
-          {/* Name Block (Added pr-8 to prevent text overlap with the X button) */}
+          {/* Name Block (pr-8 prevents text overlap with the X button) */}
           <div className="flex flex-col items-start w-full pr-8">
             {/* 1st Row: Client Name */}
             <h2 className="text-xl font-bold text-white leading-tight mb-1">
@@ -250,7 +252,7 @@ export default function EventManager({ isOpen, onClose, eventData }) {
               {eventData.eventTitle || 'Event Title TBD'}
             </div>
 
-            {/* 3rd Row: Exact matched yellow status badge */}
+            {/* 3rd Row: Matched yellow status badge */}
             <div className="mt-2.5">
               <span className="inline-block px-2.5 py-1 text-xs font-bold text-[#854d0e] bg-[#fef08a] rounded-full">
                 {eventData.eventStatus}
@@ -259,8 +261,7 @@ export default function EventManager({ isOpen, onClose, eventData }) {
           </div>
         </div>
 
-        {/* Scrollable Body */}
-        {/* Middle Section Sandbox (Auto-fills space between header and footer) */}
+        {/* Scrollable Body (auto-fills space between header and sticky footer) */}
         <div className="flex-1 relative overflow-x-hidden">
 
           {/* A. The Standard Form Fields (Base Layer) */}
@@ -280,7 +281,7 @@ export default function EventManager({ isOpen, onClose, eventData }) {
               requestDate={eventData.createdAt}
             />
 
-            <EventDetailsControls
+            <EventCoreDetails
               eventTitle={eventTitle} setEventTitle={setEventTitle}
               eventType={eventType} setEventType={setEventType}
               eventDate={eventDate} setEventDate={setEventDate}
@@ -288,6 +289,7 @@ export default function EventManager({ isOpen, onClose, eventData }) {
               eventSize={eventSize} setEventSize={setEventSize}
               eventVenueName={eventVenueName} setEventVenueName={setEventVenueName}
               eventVenueAddress={eventVenueAddress} setEventVenueAddress={setEventVenueAddress}
+              isPublished={isPublished} setIsPublished={setIsPublished}
             />
 
             <FinancialControls
@@ -344,17 +346,16 @@ export default function EventManager({ isOpen, onClose, eventData }) {
         </div>
 
         {/* Sticky Footer */}
-        <div style={{ backgroundColor: '#1a1a1a', borderTop: '1px solid #333', display: 'flex', flexDirection: 'column' }}>
-
-          <div style={{ padding: '1rem 1.5rem' }}>
-            <div style={{ marginBottom: '1rem' }}>
-              <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 'bold', color: '#D1D5DB', textTransform: 'uppercase', marginBottom: '0.5rem', letterSpacing: '0.05em' }}>
+        <div className="drawer-footer">
+          <div className="drawer-footer-controls">
+            <div className="drawer-field-group">
+              <label className="drawer-label">
                 Next Stage
               </label>
               <select
                 value={eventStatus}
                 onChange={(e) => setEventStatus(e.target.value)}
-                style={{ width: '100%', padding: '0.5rem 0.75rem', border: '1px solid #444', borderRadius: '0.375rem', fontSize: '0.875rem', backgroundColor: '#262626', color: '#FFFFFF', outline: 'none' }}
+                className="drawer-input"
               >
                 <option value="Pending">Pending</option>
                 <option value="Quote Sent">Quote Sent</option>
@@ -367,8 +368,8 @@ export default function EventManager({ isOpen, onClose, eventData }) {
               </select>
             </div>
 
-            <div style={{ marginBottom: '0.5rem' }}>
-              <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 'bold', color: '#D1D5DB', textTransform: 'uppercase', marginBottom: '0.5rem', letterSpacing: '0.05em' }}>
+            <div className="drawer-field-group-compact">
+              <label className="drawer-label">
                 Audit Note
               </label>
               <textarea
@@ -376,8 +377,8 @@ export default function EventManager({ isOpen, onClose, eventData }) {
                 onChange={(e) => setAuditNote(e.target.value)}
                 rows="2"
                 placeholder="e.g., Client renegotiated for $800 instead of $1000"
-                style={{ width: '100%', padding: '0.5rem 0.75rem', border: '1px solid #444', borderRadius: '0.375rem', fontSize: '0.875rem', backgroundColor: '#262626', color: '#FFFFFF', outline: 'none', resize: 'none' }}
-              ></textarea>
+                className="drawer-input drawer-textarea"
+              />
             </div>
           </div>
 
@@ -391,15 +392,20 @@ export default function EventManager({ isOpen, onClose, eventData }) {
             </button>
 
             <div className="flex gap-3">
-              <button onClick={onClose} className="px-4 py-2 text-sm font-medium text-gray-300 bg-transparent border border-[#444] rounded hover:bg-[#262626] transition-colors">
+              <button
+                onClick={onClose}
+                className="px-4 py-2 text-sm font-medium text-gray-300 bg-transparent border border-[#444] rounded hover:bg-[#262626] transition-colors"
+              >
                 Cancel
               </button>
-              <button onClick={handleSaveUpdate}
+              <button
+                onClick={handleSaveUpdate}
                 disabled={!finalAuditNote}
                 className={`px-4 py-2 text-sm font-medium rounded transition-colors ${finalAuditNote
                   ? 'bg-[#EAB308] text-black hover:bg-yellow-400'
                   : 'bg-[#333] text-gray-500 cursor-not-allowed'
-                  }`}>
+                  }`}
+              >
                 Save & Update
               </button>
             </div>
