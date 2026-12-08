@@ -170,7 +170,7 @@ export default function EventManager({ isOpen, onClose, eventData }) {
 
 
       // Execute Database Write
-      // Targets 'bookings' to match your EventsPipelineDashboard listener
+      // Targets 'bookings' to match your EventsPipeline listener
       const eventRef = doc(db, 'bookings', eventData.id);
 
       await updateDoc(eventRef, {

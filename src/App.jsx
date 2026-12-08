@@ -3,7 +3,7 @@ import { auth } from './firebaseClient';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
 import MainSite from './components/MainSite';
 import AdminLogin from './components/AdminLogin';
-import EventsPipelineDashboard from './components/EventsPipelineDashboard';
+import EventsPipeline from './components/EventsPipeline';
 import AIBookingIntake from './components/AIBookingIntake';
 import UpcomingEventsGrid from './components/UpcomingEventsGrid';
 
@@ -121,7 +121,7 @@ export default function App() {
           {user ? (
             <div className="max-w-7xl mx-auto px-6 pb-12 flex flex-col gap-6">
               <UpcomingEventsGrid />
-              <EventsPipelineDashboard />
+              <EventsPipeline />
               <AIBookingIntake />
             </div>
           ) : (
