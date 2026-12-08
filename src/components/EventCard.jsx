@@ -33,8 +33,8 @@ const formatUpcomingDateTime = (dateStr, timeStr) => {
 };
 
 /**
- * Formats a past event's date as a compact MM/DD/YYYY string with no time
- * (e.g., "2025-10-12" -> "10/12/2025").
+ * Formats a past event's date in the same editorial style as upcoming events,
+ * adding the year and omitting the time (e.g., "2026-09-12" -> "Sat, Sep 12, 2026").
  */
 const formatPastDate = (dateStr) => {
     if (!dateStr) return '';
@@ -43,8 +43,9 @@ const formatPastDate = (dateStr) => {
     if (Number.isNaN(dateObj.getTime())) return dateStr;
 
     return dateObj.toLocaleDateString('en-US', {
-        month: '2-digit',
-        day: '2-digit',
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric',
         year: 'numeric',
     });
 };
@@ -92,10 +93,17 @@ export default function EventCard({ event, variant = 'upcoming' }) {
                 </h3>
 
                 {isPast ? (
-                    /* Past variant: simple MM/DD/YYYY date only (no time or venue) */
-                    <p className="text-xs font-semibold text-gray-300 mb-2">
-                        {formatPastDate(eventDate)}
-                    </p>
+                    /* Past variant: editorial date with year (no time) + single-line venue */
+                    <div className="mb-2.5">
+                        <p className="text-xs font-semibold text-gray-200 mb-0.5">
+                            {formatPastDate(eventDate)}
+                        </p>
+                        {eventVenueName && (
+                            <p className="text-xs font-medium text-gray-400 truncate">
+                                {eventVenueName}
+                            </p>
+                        )}
+                    </div>
                 ) : (
                     /* Upcoming variant: full weekday/date/time + venue name */
                     <div className="mb-3">
