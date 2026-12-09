@@ -1,6 +1,6 @@
 import React from 'react';
 
-export default function OtherDetailsControls({
+export default function EventOtherDetails({
     imageURL, setImageURL,
     ticketURL, setTicketURL,
     ticketPrice, setTicketPrice, // New Prop

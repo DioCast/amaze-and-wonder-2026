@@ -1,6 +1,6 @@
 import React from 'react';
 
-export default function FinancialControls({
+export default function EventFinancialDetails({
   quotedPrice, setQuotedPrice,
   agreedPrice, setAgreedPrice,
   depositRequired, setDepositRequired,

@@ -1,6 +1,6 @@
 import React from 'react';
 
-export default function ClientContactControls({
+export default function EventContactDetails({
     clientName, setClientName,
     clientPhone, setClientPhone,
     clientEmail, setClientEmail,

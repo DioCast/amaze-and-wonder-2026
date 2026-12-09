@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { doc, updateDoc, arrayUnion } from 'firebase/firestore';
 import { db, auth } from '../firebaseClient';
-import ClientContactControls from './ClientContactControls';
+import EventContactDetails from './EventContactDetails';
 import EventCoreDetails from './EventCoreDetails';
-import FinancialControls from './FinancialControls';
-import OtherDetailsControls from './OtherDetailsControls';
+import EventFinancialDetails from './EventFinancialDetails';
+import EventOtherDetails from './EventOtherDetails';
 
 export default function EventManager({ isOpen, onClose, eventData }) {
   // 1. ALL State Hooks must go here at the very top (strictly before any early return)
@@ -30,14 +30,14 @@ export default function EventManager({ isOpen, onClose, eventData }) {
   const [eventVenueName, setEventVenueName] = useState(eventData?.eventVenueName || '');
   const [eventVenueAddress, setEventVenueAddress] = useState(eventData?.eventVenueAddress || '');
 
-  // Financial States (passed down to FinancialControls as props)
+  // Financial States (passed down to EventFinancialDetails as props)
   const [quotedPrice, setQuotedPrice] = useState(eventData?.eventQuotePrice || '');
   const [agreedPrice, setAgreedPrice] = useState(eventData?.eventAgreedPrice || '');
   const [paidBalance, setPaidBalance] = useState(eventData?.eventPaidBalance || '');
   const [depositRequired, setDepositRequired] = useState(eventData?.eventDeposit || '');
   const [isDepositSatisfiedChecked, setIsDepositSatisfied] = useState(eventData?.isDepositSatisfied || false);
 
-  // Other Details States (passed down to OtherDetailsControls as props)
+  // Other Details States (passed down to EventOtherDetails as props)
   const [imageURL, setImageURL] = useState(eventData?.imageURL || '');
   const [ticketURL, setTicketURL] = useState(eventData?.ticketURL || '');
   const [ticketPrice, setTicketPrice] = useState(eventData?.ticketPrice || '');
@@ -274,7 +274,7 @@ export default function EventManager({ isOpen, onClose, eventData }) {
               </p>
             </div>
 
-            <ClientContactControls
+            <EventContactDetails
               clientName={clientName} setClientName={setClientName}
               clientPhone={clientPhone} setClientPhone={setClientPhone}
               clientEmail={clientEmail} setClientEmail={setClientEmail}
@@ -292,7 +292,7 @@ export default function EventManager({ isOpen, onClose, eventData }) {
               isPublished={isPublished} setIsPublished={setIsPublished}
             />
 
-            <FinancialControls
+            <EventFinancialDetails
               quotedPrice={quotedPrice} setQuotedPrice={setQuotedPrice}
               agreedPrice={agreedPrice} setAgreedPrice={setAgreedPrice}
               paidBalance={paidBalance} setPaidBalance={setPaidBalance}
@@ -300,7 +300,7 @@ export default function EventManager({ isOpen, onClose, eventData }) {
               isDepositSatisfiedChecked={isDepositSatisfiedChecked} setIsDepositSatisfied={setIsDepositSatisfied}
             />
 
-            <OtherDetailsControls
+            <EventOtherDetails
               imageURL={imageURL} setImageURL={setImageURL}
               ticketURL={ticketURL} setTicketURL={setTicketURL}
               ticketPrice={ticketPrice} setTicketPrice={setTicketPrice}
