@@ -3,7 +3,7 @@ import {
     User, Mail, Phone, Briefcase, Tag, Users, Calendar, Clock, MapPin, Building2
 } from 'lucide-react';
 
-export default function AIBookingIntake() {
+export default function EventAiBookingIntake() {
     const [prompt, setPrompt] = useState(() => localStorage.getItem('aiBookingDraft') || "");
     const [status, setStatus] = useState("idle");
     const [responseMsg, setResponseMsg] = useState("");

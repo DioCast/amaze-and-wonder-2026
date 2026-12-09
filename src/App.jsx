@@ -4,7 +4,7 @@ import { onAuthStateChanged, signOut } from 'firebase/auth';
 import MainSite from './components/MainSite';
 import AdminLogin from './components/AdminLogin';
 import EventsPipeline from './components/EventsPipeline';
-import AIBookingIntake from './components/AIBookingIntake';
+import EventAiBookingIntake from './components/EventAiBookingIntake';
 import EventsGrid from './components/EventsGrid';
 
 export default function App() {
@@ -120,7 +120,7 @@ export default function App() {
         <div className="pt-[100px]">
           {user ? (
             <div className="max-w-7xl mx-auto px-6 pb-12 flex flex-col gap-6">
-              <AIBookingIntake />
+              <EventAiBookingIntake />
               <EventsPipeline />
               <EventsGrid variant="upcoming" />
               <EventsGrid variant="past" />
