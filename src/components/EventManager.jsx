@@ -244,19 +244,24 @@ export default function EventManager({ isOpen, onClose, eventData }) {
           <div className="flex flex-col items-start w-full pr-8">
             {/* 1st Row: Client Name */}
             <h2 className="text-xl font-bold text-white leading-tight mb-1">
-              {eventData.clientName}
+              {clientName || eventData.clientName}
             </h2>
 
             {/* 2nd Row: Event Name */}
             <div className="text-sm font-medium text-gray-300 leading-snug">
-              {eventData.eventTitle || 'Event Title TBD'}
+              {eventTitle || 'Event Title TBD'}
             </div>
 
-            {/* 3rd Row: Matched yellow status badge */}
-            <div className="mt-2.5">
+            {/* 3rd Row: Status and Publish Badges */}
+            <div className="mt-2.5 flex items-center gap-2">
               <span className="inline-block px-2.5 py-1 text-xs font-bold text-[#854d0e] bg-[#fef08a] rounded-full">
-                {eventData.eventStatus}
+                {eventStatus}
               </span>
+              {isPublished && (
+                <span className="inline-block px-2.5 py-1 text-xs font-bold text-[#065f46] bg-[#d1fae5] rounded-full">
+                  Published
+                </span>
+              )}
             </div>
           </div>
         </div>
