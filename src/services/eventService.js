@@ -1,11 +1,14 @@
 import {
   collection,
+  doc,
   query,
   where,
   orderBy,
   limit,
   onSnapshot,
   getDocs,
+  updateDoc,
+  arrayUnion,
 } from "firebase/firestore";
 import { db } from "../firebaseClient.js";
 
@@ -164,4 +167,35 @@ export async function fetchEventsOnce() {
     id: doc.id,
     ...doc.data(),
   }));
+}
+
+/**
+ * Updates an existing booking document in Firestore, refreshes lastModified,
+ * and atomically appends a standardized audit entry to statusHistory when provided.
+ *
+ * @param {string} bookingId - Firestore document ID in the bookings collection.
+ * @param {Object} updateFields - Normalized booking fields to persist.
+ * @param {Object|null} [auditEntry=null] - Immutable history entry built via createAuditHistoryEntry.
+ */
+export async function updateBooking(
+  bookingId,
+  updateFields,
+  auditEntry = null,
+) {
+  if (!bookingId) {
+    throw new Error("updateBooking requires a valid bookingId.");
+  }
+
+  const bookingRef = doc(db, BOOKINGS_COLLECTION, bookingId);
+  const payload = {
+    ...updateFields,
+    lastModified: new Date(),
+  };
+
+  // Use arrayUnion so statusHistory stays strictly append-only
+  if (auditEntry) {
+    payload.statusHistory = arrayUnion(auditEntry);
+  }
+
+  await updateDoc(bookingRef, payload);
 }

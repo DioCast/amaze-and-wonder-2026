@@ -1,4 +1,12 @@
 import React from 'react';
+import {
+    getTicketStatusPillClass,
+    shouldShowPublicTicketBadge,
+} from '../../constants/bookingOptions';
+import {
+    resolveInitialIsTicketed,
+    resolveInitialTicketStatus,
+} from '../../utils/bookingAudit';
 
 /**
  * Formats an upcoming event's date and optional 24-hour time string
@@ -63,6 +71,31 @@ export default function EventCard({ event, variant = 'upcoming' }) {
         ticketPrice,
     } = event;
 
+    // Hydrate ticketing status consistently with EventsPipeline and EventManager
+    const isTicketed = resolveInitialIsTicketed(event);
+    const ticketStatus = isTicketed
+        ? resolveInitialTicketStatus(event, isTicketed)
+        : '';
+
+    // Surface the red "Sold Out" badge on both Upcoming (scarcity) and Past (social proof) cards
+    const showTicketBadge =
+        isTicketed && shouldShowPublicTicketBadge(ticketStatus);
+
+    // Derive Upcoming CTA state from normalized ticketStatus + URL presence
+    const isOnSaleNow = ticketStatus === 'On Sale Now';
+    const isSoldOut = ticketStatus === 'Sold Out';
+    const isNotYetOnSale = !isOnSaleNow && !isSoldOut;
+    const trimmedTicketURL = typeof ticketURL === 'string' ? ticketURL.trim() : '';
+
+    // Display "Price TBD" only during pre-sale; hide empty/zero prices on live or sold-out shows
+    const numericPrice = Number(ticketPrice);
+    const hasPrice = Number.isFinite(numericPrice) && numericPrice > 0;
+    const priceLabel = hasPrice
+        ? `From $${numericPrice.toFixed(2)}`
+        : isNotYetOnSale
+            ? 'Price TBD'
+            : '';
+
     return (
         <div className="flex flex-col bg-[#2a2828] rounded-xl border border-[#444] overflow-hidden w-full h-full shadow-md">
             {/* Upcoming uses a 16:9 widescreen frame; Past uses 4:3 for a compact, squarish tile */}
@@ -80,6 +113,15 @@ export default function EventCard({ event, variant = 'upcoming' }) {
                     <div className="flex items-center justify-center w-full h-full text-gray-500 text-sm font-medium">
                         No Image Available
                     </div>
+                )}
+
+                {/* Upper-right "Sold Out" pill overlay (positioned via global.css) */}
+                {showTicketBadge && (
+                    <span
+                        className={`${getTicketStatusPillClass(ticketStatus)} event-card-ticket-badge`}
+                    >
+                        {ticketStatus}
+                    </span>
                 )}
             </div>
 
@@ -121,28 +163,53 @@ export default function EventCard({ event, variant = 'upcoming' }) {
                     className={
                         isPast
                             ? 'text-xs text-gray-400 line-clamp-2'
-                            : 'text-sm text-gray-300 mb-6 line-clamp-3'
+                            : `text-sm text-gray-300 line-clamp-3${isTicketed ? ' mb-6' : ''}`
                     }
                 >
                     {eventOverview || 'No description provided.'}
                 </p>
 
-                {/* Ticket Info & Button (Upcoming events only) */}
-                {!isPast && ticketURL && (
+                {/* Ticket Price & Status-Driven CTA (Upcoming ticketed events only) */}
+                {!isPast && isTicketed && (
                     <div className="mt-auto pt-2">
-                        <div className="text-sm font-bold text-white mb-2">
-                            {Number(ticketPrice) > 0
-                                ? `From $${Number(ticketPrice).toFixed(2)}`
-                                : 'From $TBD'}
-                        </div>
-                        <a
-                            href={ticketURL}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="block w-full text-center py-2.5 px-4 rounded-lg font-semibold text-sm bg-[#EAB308] text-black hover:bg-yellow-400 transition-colors"
-                        >
-                            Get Tickets
-                        </a>
+                        {priceLabel && (
+                            <div className="text-sm font-bold text-white mb-2">
+                                {priceLabel}
+                            </div>
+                        )}
+
+                        {isSoldOut ? (
+                            <button
+                                type="button"
+                                disabled
+                                className="event-card-cta-disabled"
+                            >
+                                Sold Out
+                            </button>
+                        ) : isOnSaleNow ? (
+                            trimmedTicketURL ? (
+                                <a
+                                    href={trimmedTicketURL}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="block w-full text-center py-2.5 px-4 rounded-lg font-semibold text-sm bg-[#EAB308] text-black hover:bg-yellow-400 transition-colors"
+                                >
+                                    Get Tickets
+                                </a>
+                            ) : (
+                                <div className="event-card-cta-door">
+                                    Tickets at the Door
+                                </div>
+                            )
+                        ) : (
+                            <button
+                                type="button"
+                                disabled
+                                className="event-card-cta-disabled"
+                            >
+                                Tickets Coming Soon
+                            </button>
+                        )}
                     </div>
                 )}
             </div>

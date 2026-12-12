@@ -3,18 +3,22 @@ import EventCard from './EventCard';
 import {
     subscribeToUpcomingEvents,
     subscribeToPastEvents,
-} from '../services/eventService';
+} from '../../services/eventService';
 
 // Centralize per-variant behavior outside the component so references stay stable
 const GRID_CONFIG = {
     upcoming: {
-        heading: 'Upcoming Events',
+        headingPrefix: 'Upcoming',
+        headingAccent: 'Events',
+        guideText: 'Live preview of published upcoming shows as they will appear on the public website.',
         loadingText: 'Loading upcoming events...',
         emptyText: 'No upcoming events currently scheduled.',
         subscribe: subscribeToUpcomingEvents,
     },
     past: {
-        heading: 'Past Events',
+        headingPrefix: 'Past',
+        headingAccent: 'Events',
+        guideText: 'Published past shows archived for public display.',
         loadingText: 'Loading past events...',
         emptyText: 'No past events to display yet.',
         subscribe: subscribeToPastEvents,
@@ -49,9 +53,15 @@ export default function EventsGrid({ variant = 'upcoming' }) {
 
     return (
         <div className="w-full text-white">
-            <h2 className="forum text-3xl font-bold mb-6 border-b border-[#333] pb-3">
-                {activeConfig.heading}
-            </h2>
+            <div className="section-header">
+                <h2 className="forum intake-heading">
+                    {activeConfig.headingPrefix}{' '}
+                    <span className="section-heading-accent">
+                        {activeConfig.headingAccent}
+                    </span>
+                </h2>
+                <p className="section-guide">{activeConfig.guideText}</p>
+            </div>
 
             {isLoading ? (
                 <div className="text-center text-gray-400 py-10">
