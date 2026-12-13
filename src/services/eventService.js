@@ -19,6 +19,26 @@ const BOOKINGS_COLLECTION = "bookings";
 const ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
+ * Returns the current calendar date in Pacific Time as an ISO "YYYY-MM-DD" string.
+ * Anchoring to America/Los_Angeles prevents UTC 4:00 PM PST / 5:00 PM PDT rollovers
+ * and ensures consistent show-day boundaries regardless of the visitor's local timezone.
+ */
+function getPacificTodayISO() {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Los_Angeles",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date());
+
+  const year = parts.find((p) => p.type === "year")?.value;
+  const month = parts.find((p) => p.type === "month")?.value;
+  const day = parts.find((p) => p.type === "day")?.value;
+
+  return `${year}-${month}-${day}`;
+}
+
+/**
  * Helper: Safely extracts epoch milliseconds from a Firestore Timestamp,
  * Date object, or string so client-side sorting never crashes on partial data.
  */
@@ -88,11 +108,12 @@ export function subscribeToEvents(callback, onError) {
 
 /**
  * Real-time listener for public Upcoming Events.
- * Strictly surfaces up to 4 Confirmed, Published events on or after today.
+ * Strictly surfaces up to 4 Confirmed, Published events on or after today (Pacific Time).
  * Note: Requires a Firestore composite index on (eventStatus, isPublished, eventDate ASC).
  */
 export function subscribeToUpcomingEvents(callback, onError) {
-  const today = new Date().toISOString().split("T")[0];
+  // Use Pacific calendar date so evening shows stay live until midnight PST/PDT
+  const today = getPacificTodayISO();
   const q = query(
     collection(db, BOOKINGS_COLLECTION),
     where("eventStatus", "==", "Confirmed"),
@@ -121,11 +142,12 @@ export function subscribeToUpcomingEvents(callback, onError) {
 
 /**
  * Real-time listener for public Past Events.
- * Strictly surfaces up to 4 Completed, Published events prior to today.
+ * Strictly surfaces up to 4 Completed, Published events prior to today (Pacific Time).
  * Note: Requires a Firestore composite index on (eventStatus, isPublished, eventDate DESC).
  */
 export function subscribeToPastEvents(callback, onError) {
-  const today = new Date().toISOString().split("T")[0];
+  // Share the exact same Pacific date boundary as Upcoming Events to prevent gaps/overlaps
+  const today = getPacificTodayISO();
   const q = query(
     collection(db, BOOKINGS_COLLECTION),
     where("eventStatus", "==", "Completed"),
