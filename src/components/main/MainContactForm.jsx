@@ -130,7 +130,7 @@ export default function MainContactForm() {
                 setStatus('success');
                 setBookingId(result.documentId || '');
                 setResponseMsg(
-                    'Thank you! Your booking request has been received. Please check your inbox for your confirmation email.'
+                    'Thank you! Your booking inquiry has been received. Please check your inbox for your confirmation email.'
                 );
             } else {
                 await submitGeneralInquiry(payload);
@@ -263,10 +263,10 @@ export default function MainContactForm() {
                                 />
                                 <div>
                                     <span className="block text-sm font-semibold text-white">
-                                        Book an Event
+                                        Booking Inquiry
                                     </span>
                                     <span className="block text-xs text-gray-400 mt-0.5">
-                                        Private parties, corporate shows, or fundraising
+                                        Planning an event? Inquire about availability, pricing, and options, even if you're still working out the details.
                                     </span>
                                 </div>
                             </label>
@@ -291,7 +291,7 @@ export default function MainContactForm() {
                                         General Inquiry
                                     </span>
                                     <span className="block text-xs text-gray-400 mt-0.5">
-                                        Questions, magic lessons, or other messages
+                                        Have a question about our shows, magic lessons, or something else? We'd love to hear from you!
                                     </span>
                                 </div>
                             </label>
@@ -467,7 +467,7 @@ export default function MainContactForm() {
                                     rows="4"
                                     required
                                     aria-describedby="contact-message-hint"
-                                    placeholder="e.g., I'm planning a 50th birthday party for my wife with ~40 guests on Oct 18 at 7 PM in La Jolla..."
+                                    placeholder="Write naturally, e.g., I'm planning a 50th birthday party for my wife with ~40 guests on Oct 18 at 7 PM in La Jolla.  Are you available?..."
                                     value={formData.message}
                                     onChange={handleChange}
                                     disabled={isLoading}
@@ -478,7 +478,7 @@ export default function MainContactForm() {
                                     className={`intake-textarea-hint ${showPersistentHint ? 'intake-textarea-hint--visible' : ''
                                         }`}
                                 >
-                                    Write naturally - e.g., I'm planning a 50th birthday party for my wife with ~40 guests on Oct 18 at 7 PM in La Jolla.  Are you available?
+                                    Write naturally, e.g., I'm planning a 50th birthday party for my wife with ~40 guests on Oct 18 at 7 PM in La Jolla.  Are you available?
                                 </span>
                             </div>
                         ) : (
@@ -505,10 +505,10 @@ export default function MainContactForm() {
                         <span>
                             {isLoading
                                 ? isBookingMode
-                                    ? 'Submitting Booking Request...'
+                                    ? 'Submitting Booking Inquiry...'
                                     : 'Sending Message...'
                                 : isBookingMode
-                                    ? 'Send Booking Request'
+                                    ? 'Send Booking Inquiry'
                                     : 'Send Message'}
                         </span>
                         {!isLoading && <Send size={18} />}
