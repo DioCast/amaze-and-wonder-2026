@@ -99,7 +99,8 @@ const BOOKING_CSV_COLUMNS = [
   },
   { header: "Status", getValue: (b) => b.eventStatus || "Pending" },
   { header: "Published", getValue: (b) => (b.isPublished ? "Yes" : "No") },
-  { header: "Client Name", getValue: (b) => b.clientName || "" },
+  { header: "First Name", getValue: (b) => b.firstName || "" },
+  { header: "Last Name", getValue: (b) => b.lastName || "" },
   { header: "Client Email", getValue: (b) => b.clientEmail || "" },
   { header: "Client Phone", getValue: (b) => b.clientPhone || "" },
   {

@@ -19,7 +19,7 @@ import EventCoreDetails from './EventCoreDetails';
 import EventFinancialDetails from './EventFinancialDetails';
 import EventOtherDetails from './EventOtherDetails';
 
-export default function EventManager({ isOpen, onClose, eventData }) {
+export default function EventManager({ isOpen, onClose, eventData, env = 'prod' }) {
   // 1. ALL State Hooks must go here at the very top (strictly before any early return)
   // Drawer UI & submission states
   const [showHistory, setShowHistory] = useState(false);
@@ -31,7 +31,9 @@ export default function EventManager({ isOpen, onClose, eventData }) {
   const [auditNote, setAuditNote] = useState('');
 
   // Client Contact & Attribution States
-  const [clientName, setClientName] = useState(eventData?.clientName || '');
+  // Client Contact & Attribution States
+  const [firstName, setFirstName] = useState(eventData?.firstName || '');
+  const [lastName, setLastName] = useState(eventData?.lastName || '');
   const [eventDate, setEventDate] = useState(eventData?.eventDate || '');
   const [eventSize, setEventSize] = useState(eventData?.eventSize || '');
   const [clientPhone, setClientPhone] = useState(eventData?.clientPhone || '');
@@ -72,7 +74,8 @@ export default function EventManager({ isOpen, onClose, eventData }) {
       setIsPublished(Boolean(eventData.isPublished));
       setEventDate(eventData.eventDate || '');
       setEventSize(eventData.eventSize || '');
-      setClientName(eventData.clientName || '');
+      setFirstName(eventData.firstName || '');
+      setLastName(eventData.lastName || '');
       setClientPhone(eventData.clientPhone || '');
       setClientEmail(eventData.clientEmail || '');
       setLeadSource(eventData.leadSource || '');
@@ -129,7 +132,8 @@ export default function EventManager({ isOpen, onClose, eventData }) {
       eventStatus,
       isPublished,
       auditNote,
-      clientName,
+      firstName,
+      lastName,
       clientPhone,
       clientEmail,
       leadSource,
@@ -167,7 +171,7 @@ export default function EventManager({ isOpen, onClose, eventData }) {
         user: activeUser,
       });
 
-      await updateBooking(eventData.id, updateFields, auditEntry);
+      await updateBooking(eventData.id, updateFields, auditEntry, env);
 
       // Clear local draft once Firestore write succeeds
       localStorage.removeItem(`auditNote_${eventData.id}`);
@@ -201,7 +205,7 @@ export default function EventManager({ isOpen, onClose, eventData }) {
           <div className="flex flex-col items-start w-full pr-8">
             {/* 1st Row: Client Name */}
             <h2 className="text-xl font-bold text-white leading-tight mb-1">
-              {clientName || eventData.clientName}
+              {[firstName, lastName].filter(Boolean).join(' ') || 'Client Name TBD'}
             </h2>
 
             {/* 2nd Row: Event Name */}
@@ -232,7 +236,8 @@ export default function EventManager({ isOpen, onClose, eventData }) {
         <div className="flex-1 relative overflow-x-hidden">
 
           {/* A. The Standard Form Fields (Base Layer) */}
-          <div className="absolute inset-0 p-6 overflow-y-auto">
+          <div className="absolute inset-0 p-6 overflow-y-auto drawer-scroll">
+
             {/* AI Source Block */}
             <div className="p-4 mb-6 bg-[#262626] rounded-md border border-[#333]">
               <span className="block mb-2 text-xs font-bold text-gray-400 uppercase">AI Intake Source</span>
@@ -242,7 +247,9 @@ export default function EventManager({ isOpen, onClose, eventData }) {
             </div>
 
             <EventContactDetails
-              clientName={clientName} setClientName={setClientName}
+              bookingId={eventData.id}
+              firstName={firstName} setFirstName={setFirstName}
+              lastName={lastName} setLastName={setLastName}
               clientPhone={clientPhone} setClientPhone={setClientPhone}
               clientEmail={clientEmail} setClientEmail={setClientEmail}
               requestDate={eventData.createdAt}
@@ -284,7 +291,8 @@ export default function EventManager({ isOpen, onClose, eventData }) {
           <div
             className={`absolute inset-0 bg-[#1a1a1a] z-50 transition-transform duration-300 ease-in-out ${showHistory ? 'translate-x-0' : '-translate-x-full'}`}
           >
-            <div className="p-6 h-full overflow-y-auto">
+            <div className="p-6 h-full overflow-y-auto drawer-scroll">
+
               <h3 className="text-[#EAB308] font-bold uppercase text-xs tracking-wider border-b border-[#333] pb-2 mb-4">
                 Audit History
               </h3>

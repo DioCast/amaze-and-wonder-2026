@@ -41,7 +41,7 @@ const INITIAL_FORM_STATE = {
  * inside ManagementConsole's `.console-section-card` and later mounted directly
  * inside MainSite's `<section id="contact">` without layout changes.
  */
-export default function MainContactForm() {
+export default function MainContactForm({ env = 'prod' }) {
     const [inquiryType, setInquiryType] = useState('booking'); // 'booking' | 'general'
     const [formData, setFormData] = useState(INITIAL_FORM_STATE);
     const [status, setStatus] = useState('idle'); // idle | loading | success | error
@@ -111,6 +111,7 @@ export default function MainContactForm() {
 
         // Shared payload structure accepted by both intake Cloud Functions
         const payload = {
+            env,
             intakeChannel: INTAKE_CHANNELS.CONTACT_FORM,
             firstName: formData.firstName.trim(),
             lastName: formData.lastName.trim(),

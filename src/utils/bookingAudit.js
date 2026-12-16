@@ -73,11 +73,18 @@ export function buildBookingAudit(prevData = {}, nextState = {}) {
   );
 
   // 2. Client Contact & Attribution (intakeChannel is immutable system metadata)
+  // 2. Client Contact & Attribution (intakeChannel is immutable system metadata)
   trackStringChange(
     changes,
-    "Contact Name",
-    nextState.clientName,
-    prevData.clientName,
+    "First Name",
+    nextState.firstName,
+    prevData.firstName,
+  );
+  trackStringChange(
+    changes,
+    "Last Name",
+    nextState.lastName,
+    prevData.lastName,
   );
   trackStringChange(
     changes,
@@ -247,7 +254,8 @@ export function buildBookingAudit(prevData = {}, nextState = {}) {
     isPublished: Boolean(nextState.isPublished),
     auditNote: nextState.auditNote || "",
     // Client Contact & Attribution
-    clientName: nextState.clientName || "",
+    firstName: nextState.firstName || "",
+    lastName: nextState.lastName || "",
     clientPhone: nextState.clientPhone || "",
     clientEmail: nextState.clientEmail || "",
     leadSource: nextState.leadSource || "",

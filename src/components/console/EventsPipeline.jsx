@@ -8,7 +8,7 @@ import {
 import { exportBookingsToCsv } from '../../utils/csvExport';
 import EventManager from './EventManager';
 
-export default function EventsPipeline() {
+export default function EventsPipeline({ env = 'prod' }) {
   const [events, setEvents] = useState([]);
   const [selectedEvent, setSelectedEvent] = useState(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
@@ -18,11 +18,11 @@ export default function EventsPipeline() {
   useEffect(() => {
     const unsubscribe = subscribeToEvents((liveEvents) => {
       setEvents(liveEvents);
-    });
+    }, undefined, env);
 
-    // Detach the real-time listener on unmount to prevent memory leaks
+    // Detach the real-time listener on unmount or environment change to prevent memory leaks
     return () => unsubscribe();
-  }, []);
+  }, [env]);
 
   // Open the slide-over EventManager drawer populated with the clicked record
   const handleRowClick = (eventRecord) => {
@@ -128,7 +128,7 @@ export default function EventsPipeline() {
                     className="cursor-pointer border-b border-[#333] hover:bg-[#333] transition-colors duration-200"
                   >
                     <td className="py-4 px-6 text-sm font-medium text-white align-top">
-                      {evt.clientName}
+                      {[evt.firstName, evt.lastName].filter(Boolean).join(' ') || 'Unknown'}
                     </td>
                     <td className="py-4 px-6 text-sm text-gray-400 align-top break-words max-w-[200px]">
                       {evt.eventTitle}
@@ -173,6 +173,7 @@ export default function EventsPipeline() {
         isOpen={isDrawerOpen}
         onClose={() => setIsDrawerOpen(false)}
         eventData={selectedEvent}
+        env={env}
       />
     </div>
   );

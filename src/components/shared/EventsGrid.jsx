@@ -25,7 +25,7 @@ const GRID_CONFIG = {
     },
 };
 
-export default function EventsGrid({ variant = 'upcoming' }) {
+export default function EventsGrid({ variant = 'upcoming', env = 'prod' }) {
     const [events, setEvents] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
 
@@ -44,12 +44,13 @@ export default function EventsGrid({ variant = 'upcoming' }) {
             () => {
                 // Ensure the loading state clears cleanly if Firestore reports a missing composite index
                 setIsLoading(false);
-            }
+            },
+            env
         );
 
-        // Detach the real-time listener on unmount or variant change
+        // Detach the real-time listener on unmount or variant/env change
         return () => unsubscribe();
-    }, [variant, activeConfig]);
+    }, [variant, env, activeConfig]);
 
     return (
         <div className="w-full text-white">

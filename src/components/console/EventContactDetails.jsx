@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
     LEAD_SOURCE_OPTIONS,
     SOCIAL_PLATFORM_OPTIONS,
@@ -6,19 +6,33 @@ import {
 } from '../../constants/bookingOptions';
 
 export default function EventContactDetails({
-    clientName, setClientName,
+    bookingId = '',
+    firstName, setFirstName,
+    lastName, setLastName,
     clientPhone, setClientPhone,
     clientEmail, setClientEmail,
     requestDate,
-    // Safe defaults prevent runtime errors before EventManager wires these props in Step 3
     leadSource = '', setLeadSource = () => { },
     leadSourceDetails = '', setLeadSourceDetails = () => { },
     intakeChannel = '',
 }) {
+    const [copiedId, setCopiedId] = useState(false);
+
     // Safely format Firestore timestamp or fallback to string
     const displayDate = requestDate?.toDate
         ? requestDate.toDate().toLocaleString()
         : (requestDate || 'N/A');
+
+    const handleCopyBookingId = async () => {
+        if (!bookingId) return;
+        try {
+            await navigator.clipboard.writeText(bookingId);
+            setCopiedId(true);
+            setTimeout(() => setCopiedId(false), 1800);
+        } catch (err) {
+            console.error('Failed to copy Booking ID:', err);
+        }
+    };
 
     const isSocialMedia = leadSource === 'Social Media';
 
@@ -42,28 +56,28 @@ export default function EventContactDetails({
                 Client Contact Details
             </h3>
 
-            {/* Row 1: Client Name & System Request Date */}
+            {/* Row 1: Client First & Last Name */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                 <div>
                     <label className="block text-xs font-semibold text-gray-300 uppercase mb-1">
-                        Client Name
+                        First Name
                     </label>
                     <input
                         type="text"
-                        value={clientName}
-                        onChange={(e) => setClientName(e.target.value)}
+                        value={firstName}
+                        onChange={(e) => setFirstName(e.target.value)}
                         className="w-full py-2 px-3 text-sm border border-[#444] bg-[#1a1a1a] text-white rounded outline-none focus:border-[#EAB308] focus:ring-1 focus:ring-[#EAB308] transition-colors"
                     />
                 </div>
                 <div>
                     <label className="block text-xs font-semibold text-gray-300 uppercase mb-1">
-                        Request Date
+                        Last Name
                     </label>
                     <input
                         type="text"
-                        value={displayDate}
-                        disabled
-                        className="w-full py-2 px-3 text-sm border border-[#333] bg-[#333] text-gray-400 rounded cursor-not-allowed outline-none"
+                        value={lastName}
+                        onChange={(e) => setLastName(e.target.value)}
+                        className="w-full py-2 px-3 text-sm border border-[#444] bg-[#1a1a1a] text-white rounded outline-none focus:border-[#EAB308] focus:ring-1 focus:ring-[#EAB308] transition-colors"
                     />
                 </div>
             </div>
@@ -151,16 +165,27 @@ export default function EventContactDetails({
                                     : 'Select a lead source first'
                             }
                             className={`w-full py-2 px-3 text-sm rounded outline-none transition-colors ${!leadSource && !leadSourceDetails
-                                    ? 'border border-[#333] bg-[#333] text-gray-400 cursor-not-allowed'
-                                    : 'border border-[#444] bg-[#1a1a1a] text-white focus:border-[#EAB308] focus:ring-1 focus:ring-[#EAB308]'
+                                ? 'border border-[#333] bg-[#333] text-gray-400 cursor-not-allowed'
+                                : 'border border-[#444] bg-[#1a1a1a] text-white focus:border-[#EAB308] focus:ring-1 focus:ring-[#EAB308]'
                                 }`}
                         />
                     )}
                 </div>
             </div>
 
-            {/* Row 4: Read-Only Intake Origin (matches Request Date visual treatment) */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* Row 4: Read-Only System Metadata (Request Date & Intake Origin) */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                <div>
+                    <label className="block text-xs font-semibold text-gray-300 uppercase mb-1">
+                        Request Date
+                    </label>
+                    <input
+                        type="text"
+                        value={displayDate}
+                        disabled
+                        className="w-full py-2 px-3 text-sm border border-[#333] bg-[#333] text-gray-400 rounded cursor-not-allowed outline-none"
+                    />
+                </div>
                 <div>
                     <label className="block text-xs font-semibold text-gray-300 uppercase mb-1">
                         Intake Channel
@@ -172,7 +197,31 @@ export default function EventContactDetails({
                         className="w-full py-2 px-3 text-sm border border-[#333] bg-[#333] text-gray-400 rounded cursor-not-allowed outline-none"
                     />
                 </div>
-                <div className="hidden md:block"></div>
+            </div>
+
+            {/* Row 5: Read-Only Booking Reference ID */}
+            <div>
+                <label className="block text-xs font-semibold text-gray-300 uppercase mb-1">
+                    Booking ID
+                </label>
+                <div className="flex items-center gap-2">
+                    <input
+                        type="text"
+                        value={bookingId || 'N/A'}
+                        disabled
+                        className="w-full py-2 px-3 text-sm font-mono border border-[#333] bg-[#333] text-gray-400 rounded cursor-not-allowed outline-none"
+                    />
+                    {bookingId && (
+                        <button
+                            type="button"
+                            onClick={handleCopyBookingId}
+                            className="px-3 py-2 text-xs font-semibold border border-[#444] bg-[#1a1a1a] text-gray-200 hover:border-[#EAB308] hover:text-[#EAB308] rounded transition-colors shrink-0"
+                            title="Copy Booking ID"
+                        >
+                            {copiedId ? 'Copied' : 'Copy'}
+                        </button>
+                    )}
+                </div>
             </div>
         </div>
     );

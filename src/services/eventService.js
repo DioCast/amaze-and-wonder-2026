@@ -12,11 +12,22 @@ import {
 } from "firebase/firestore";
 import { db } from "../firebaseClient.js";
 
-// Production Firestore collection name (kept distinct from the sandbox collection)
-const BOOKINGS_COLLECTION = "bookings";
+// Production and sandbox Firestore collection names
+const PROD_BOOKINGS_COLLECTION = "bookings";
+const TEST_BOOKINGS_COLLECTION = "bookings_test";
 
 // Matches strict YYYY-MM-DD strings so missing or "TBD" dates don't disrupt sorting
 const ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Resolves the target Firestore bookings collection for the active environment.
+ * Defaults safely to production ("bookings") unless "test" is explicitly passed.
+ * @param {"prod"|"test"} [env="prod"] Target environment identifier.
+ * @return {string} Firestore collection name.
+ */
+export function getBookingsCollectionName(env = "prod") {
+  return env === "test" ? TEST_BOOKINGS_COLLECTION : PROD_BOOKINGS_COLLECTION;
+}
 
 /**
  * Returns the current calendar date in Pacific Time as an ISO "YYYY-MM-DD" string.
@@ -52,21 +63,22 @@ function getTimestampMs(value) {
 
 /**
  * Real-time listener for the Admin Events Pipeline.
- * Fetches the full bookings collection without a server-side orderBy so records
+ * Fetches the full target bookings collection without a server-side orderBy so records
  * with missing/null eventDates are never silently dropped by Firestore, then
  * applies a two-tier client-side sort:
  *   - Tier 1: "Pending" leads pinned to the top, newest createdAt first.
  *   - Tier 2: All other statuses below, sorted by eventDate descending.
  */
-export function subscribeToEvents(callback, onError) {
-  const q = query(collection(db, BOOKINGS_COLLECTION));
+export function subscribeToEvents(callback, onError, env = "prod") {
+  const collectionName = getBookingsCollectionName(env);
+  const q = query(collection(db, collectionName));
 
   return onSnapshot(
     q,
     (snapshot) => {
-      const events = snapshot.docs.map((doc) => ({
-        id: doc.id,
-        ...doc.data(),
+      const events = snapshot.docs.map((docSnap) => ({
+        id: docSnap.id,
+        ...docSnap.data(),
       }));
 
       // Apply two-tier operational sorting for the admin dashboard
@@ -100,22 +112,26 @@ export function subscribeToEvents(callback, onError) {
       callback(events);
     },
     (error) => {
-      console.error("Error fetching pipeline events:", error);
+      console.error(
+        `Error fetching pipeline events (${collectionName}):`,
+        error,
+      );
       if (onError) onError(error);
     },
   );
 }
 
 /**
- * Real-time listener for public Upcoming Events.
+ * Real-time listener for Upcoming Events.
  * Strictly surfaces up to 4 Confirmed, Published events on or after today (Pacific Time).
  * Note: Requires a Firestore composite index on (eventStatus, isPublished, eventDate ASC).
  */
-export function subscribeToUpcomingEvents(callback, onError) {
+export function subscribeToUpcomingEvents(callback, onError, env = "prod") {
+  const collectionName = getBookingsCollectionName(env);
   // Use Pacific calendar date so evening shows stay live until midnight PST/PDT
   const today = getPacificTodayISO();
   const q = query(
-    collection(db, BOOKINGS_COLLECTION),
+    collection(db, collectionName),
     where("eventStatus", "==", "Confirmed"),
     where("isPublished", "==", true),
     where("eventDate", ">=", today),
@@ -126,30 +142,34 @@ export function subscribeToUpcomingEvents(callback, onError) {
   return onSnapshot(
     q,
     (snapshot) => {
-      const events = snapshot.docs.map((doc) => ({
-        id: doc.id,
-        ...doc.data(),
+      const events = snapshot.docs.map((docSnap) => ({
+        id: docSnap.id,
+        ...docSnap.data(),
       }));
 
       callback(events);
     },
     (error) => {
-      console.error("Firestore Index Error (Upcoming):", error);
+      console.error(
+        `Firestore Index Error (Upcoming - ${collectionName}):`,
+        error,
+      );
       if (onError) onError(error);
     },
   );
 }
 
 /**
- * Real-time listener for public Past Events.
+ * Real-time listener for Past Events.
  * Strictly surfaces up to 4 Completed, Published events prior to today (Pacific Time).
  * Note: Requires a Firestore composite index on (eventStatus, isPublished, eventDate DESC).
  */
-export function subscribeToPastEvents(callback, onError) {
+export function subscribeToPastEvents(callback, onError, env = "prod") {
+  const collectionName = getBookingsCollectionName(env);
   // Share the exact same Pacific date boundary as Upcoming Events to prevent gaps/overlaps
   const today = getPacificTodayISO();
   const q = query(
-    collection(db, BOOKINGS_COLLECTION),
+    collection(db, collectionName),
     where("eventStatus", "==", "Completed"),
     where("isPublished", "==", true),
     where("eventDate", "<", today),
@@ -160,15 +180,15 @@ export function subscribeToPastEvents(callback, onError) {
   return onSnapshot(
     q,
     (snapshot) => {
-      const events = snapshot.docs.map((doc) => ({
-        id: doc.id,
-        ...doc.data(),
+      const events = snapshot.docs.map((docSnap) => ({
+        id: docSnap.id,
+        ...docSnap.data(),
       }));
 
       callback(events);
     },
     (error) => {
-      console.error("Firestore Index Error (Past):", error);
+      console.error(`Firestore Index Error (Past - ${collectionName}):`, error);
       if (onError) onError(error);
     },
   );
@@ -176,18 +196,15 @@ export function subscribeToPastEvents(callback, onError) {
 
 /**
  * One-time fetch utility: Retrieves all booking records ordered by newest first.
- * Retained for parity with the Demo service layer for future admin tools or exports.
  */
-export async function fetchEventsOnce() {
-  const q = query(
-    collection(db, BOOKINGS_COLLECTION),
-    orderBy("createdAt", "desc"),
-  );
+export async function fetchEventsOnce(env = "prod") {
+  const collectionName = getBookingsCollectionName(env);
+  const q = query(collection(db, collectionName), orderBy("createdAt", "desc"));
 
   const snapshot = await getDocs(q);
-  return snapshot.docs.map((doc) => ({
-    id: doc.id,
-    ...doc.data(),
+  return snapshot.docs.map((docSnap) => ({
+    id: docSnap.id,
+    ...docSnap.data(),
   }));
 }
 
@@ -195,20 +212,23 @@ export async function fetchEventsOnce() {
  * Updates an existing booking document in Firestore, refreshes lastModified,
  * and atomically appends a standardized audit entry to statusHistory when provided.
  *
- * @param {string} bookingId - Firestore document ID in the bookings collection.
+ * @param {string} bookingId - Firestore document ID in the target bookings collection.
  * @param {Object} updateFields - Normalized booking fields to persist.
  * @param {Object|null} [auditEntry=null] - Immutable history entry built via createAuditHistoryEntry.
+ * @param {"prod"|"test"} [env="prod"] - Target environment collection selector.
  */
 export async function updateBooking(
   bookingId,
   updateFields,
   auditEntry = null,
+  env = "prod",
 ) {
   if (!bookingId) {
     throw new Error("updateBooking requires a valid bookingId.");
   }
 
-  const bookingRef = doc(db, BOOKINGS_COLLECTION, bookingId);
+  const collectionName = getBookingsCollectionName(env);
+  const bookingRef = doc(db, collectionName, bookingId);
   const payload = {
     ...updateFields,
     lastModified: new Date(),

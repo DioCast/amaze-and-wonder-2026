@@ -166,7 +166,7 @@ export default function ManagementConsole() {
                     <div className="max-w-7xl mx-auto px-6 pb-16 flex flex-col gap-8">
                         {/* Using <div> instead of <section> avoids global.css mobile `section button` rules */}
                         <div className="console-section-card">
-                            <EventManualBookingIntake />
+                            <EventManualBookingIntake env="test" />
                         </div>
 
                         {/* Staged public Contact Form for side-by-side testing before swapping into MainSite */}
@@ -176,22 +176,22 @@ export default function ManagementConsole() {
                                     Staging Preview — Public Website Contact Form
                                 </span>
                                 <span className="text-xs text-gray-400">
-                                    Routes live with intakeChannel: contact_form
+                                    Routes with env: test & intakeChannel: contact_form
                                 </span>
                             </div>
-                            <MainContactForm />
+                            <MainContactForm env="test" />
                         </div>
 
                         <div className="console-section-card">
-                            <EventsPipeline />
+                            <EventsPipeline env="test" />
                         </div>
 
                         <div className="console-section-card">
-                            <EventsGrid variant="upcoming" />
+                            <EventsGrid variant="upcoming" env="test" />
                         </div>
 
                         <div className="console-section-card">
-                            <EventsGrid variant="past" />
+                            <EventsGrid variant="past" env="test" />
                         </div>
                     </div>
                 ) : (

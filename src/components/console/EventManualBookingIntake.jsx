@@ -46,7 +46,7 @@ const INITIAL_FORM_STATE = {
  * notes to processBookingIntake, where Gemini extracts and normalizes the event
  * record before writing to Firestore and dispatching emails.
  */
-export default function EventManualBookingIntake() {
+export default function EventManualBookingIntake({ env = 'prod' }) {
     const [formData, setFormData] = useState(() => ({
         ...INITIAL_FORM_STATE,
         message: localStorage.getItem(DRAFT_STORAGE_KEY) || '',
@@ -118,6 +118,7 @@ export default function EventManualBookingIntake() {
         setSubmittedAlreadyReplied(alreadyRepliedSnapshot);
 
         const payload = {
+            env,
             // Identifies staff-entered bookings for reporting and enables the alreadyReplied email variant
             intakeChannel: INTAKE_CHANNELS.MANAGEMENT_CONSOLE,
             firstName: formData.firstName.trim(),
@@ -438,7 +439,8 @@ export default function EventManualBookingIntake() {
                         </div>
                         <div className="flex items-center gap-2">
                             <User size={17} className="text-[#EAB308] shrink-0" />
-                            <strong className="text-white">Client Name:</strong> {bookingData.clientName}
+                            <strong className="text-white">Client Name:</strong>{' '}
+                            {[bookingData.firstName, bookingData.lastName].filter(Boolean).join(' ') || 'Unknown'}
                         </div>
                         <div className="flex items-center gap-2">
                             <Mail size={17} className="text-[#EAB308] shrink-0" />
