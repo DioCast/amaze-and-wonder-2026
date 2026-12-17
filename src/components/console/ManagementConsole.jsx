@@ -7,6 +7,8 @@ import EventManualBookingIntake from './EventManualBookingIntake';
 import MainContactForm from '../main/MainContactForm';
 import EventsPipeline from './EventsPipeline';
 import EventsGrid from '../shared/EventsGrid';
+import LeadManagement from './LeadManagement';
+
 
 const WARNING_DELAY_MS = 9 * 60 * 1000; // 9 minutes of inactivity
 const LOGOUT_DELAY_MS = 1 * 60 * 1000; // 60-second grace window after warning
@@ -17,7 +19,7 @@ const BACK_TO_TOP_THRESHOLD_PX = 300;
  * Owns Firebase Auth gating, inactivity timeout enforcement, top navigation,
  * unified card layout for operational modules, footer, and back-to-top control.
  */
-export default function ManagementConsole() {
+export default function ManagementConsole({ env = 'test' }) {
     const [user, setUser] = useState(null);
     const [loading, setLoading] = useState(true);
     const [showIdleWarning, setShowIdleWarning] = useState(false);
@@ -148,6 +150,11 @@ export default function ManagementConsole() {
                             {user ? 'Amaze & Wonder — Event Management Console' : 'Amaze & Wonder — Admin Login'}
                         </span>
                     </div>
+                    {user && env === 'test' && (
+                        <span className="px-2.5 py-1 text-xs font-bold uppercase tracking-wider rounded bg-amber-500/20 text-[#EAB308] border border-[#EAB308]/50">
+                            Sandbox (Test)
+                        </span>
+                    )}
 
                     {user && (
                         <button
@@ -179,20 +186,25 @@ export default function ManagementConsole() {
                                     Routes with env: test & intakeChannel: contact_form
                                 </span>
                             </div>
-                            <MainContactForm env="test" />
+                            <MainContactForm env={env} />
                         </div>
 
                         <div className="console-section-card">
-                            <EventsPipeline env="test" />
+                            <EventsPipeline env={env} />
                         </div>
 
                         <div className="console-section-card">
-                            <EventsGrid variant="upcoming" env="test" />
+                            <EventsGrid variant="upcoming" env={env} />
                         </div>
 
                         <div className="console-section-card">
-                            <EventsGrid variant="past" env="test" />
+                            <EventsGrid variant="past" env={env} />
                         </div>
+
+                        <div className="console-section-card">
+                            <LeadManagement env={env} />
+                        </div>
+
                     </div>
                 ) : (
                     <AdminLogin />

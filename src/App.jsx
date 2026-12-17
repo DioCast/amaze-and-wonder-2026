@@ -4,8 +4,17 @@ import ManagementConsole from './components/console/ManagementConsole';
 
 export default function App() {
   const queryParams = new URLSearchParams(window.location.search);
-  const showManagementConsole = queryParams.get('beta') === 'active';
+  const normalizedPath = window.location.pathname.replace(/\/+$/, '');
+  const isBetaRoute = queryParams.get('beta') === 'active';
+  const isGreenroomRoute = normalizedPath === '/greenroom';
 
-  // Route to the authenticated console when ?beta=active is present; otherwise serve the public site
-  return showManagementConsole ? <ManagementConsole /> : <MainSite />;
+  if (isBetaRoute) {
+    return <ManagementConsole env="test" />;
+  }
+
+  if (isGreenroomRoute) {
+    return <ManagementConsole env="prod" />;
+  }
+
+  return <MainSite />;
 }
