@@ -3,11 +3,11 @@ import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { ArrowUp } from 'lucide-react';
 import { auth } from '../../firebaseClient';
 import AdminLogin from './AdminLogin';
-import EventManualBookingIntake from './EventManualBookingIntake';
 import MainContactForm from '../main/MainContactForm';
-import EventsPipeline from './EventsPipeline';
+import EventManagement from './EventManagement';
 import EventsGrid from '../shared/EventsGrid';
 import LeadManagement from './LeadManagement';
+
 
 
 const WARNING_DELAY_MS = 9 * 60 * 1000; // 9 minutes of inactivity
@@ -171,11 +171,6 @@ export default function ManagementConsole({ env = 'test' }) {
             <main className="flex-1 pt-[110px]">
                 {user ? (
                     <div className="max-w-7xl mx-auto px-6 pb-16 flex flex-col gap-8">
-                        {/* Using <div> instead of <section> avoids global.css mobile `section button` rules */}
-                        <div className="console-section-card">
-                            <EventManualBookingIntake env="test" />
-                        </div>
-
                         {/* Staged public Contact Form for side-by-side testing before swapping into MainSite */}
                         <div className="console-section-card">
                             <div className="mb-6 pb-3 border-b border-[#333] flex flex-wrap items-center justify-between gap-2">
@@ -190,7 +185,11 @@ export default function ManagementConsole({ env = 'test' }) {
                         </div>
 
                         <div className="console-section-card">
-                            <EventsPipeline env={env} />
+                            <EventManagement env={env} />
+                        </div>
+
+                        <div className="console-section-card">
+                            <LeadManagement env={env} />
                         </div>
 
                         <div className="console-section-card">
@@ -200,11 +199,6 @@ export default function ManagementConsole({ env = 'test' }) {
                         <div className="console-section-card">
                             <EventsGrid variant="past" env={env} />
                         </div>
-
-                        <div className="console-section-card">
-                            <LeadManagement env={env} />
-                        </div>
-
                     </div>
                 ) : (
                     <AdminLogin />

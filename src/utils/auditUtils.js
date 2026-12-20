@@ -107,10 +107,10 @@ export function formatAuditNote(changes = [], userNote = "") {
   const trimmedNote = (userNote || "").trim();
 
   if (systemLog && trimmedNote) {
-    return `${systemLog} | User Note: "${trimmedNote}"`;
+    return `${systemLog}\nUser Note: ${trimmedNote}`;
   }
   if (trimmedNote) {
-    return `User Note: "${trimmedNote}"`;
+    return `User Note: ${trimmedNote}`;
   }
   return systemLog;
 }

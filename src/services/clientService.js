@@ -12,8 +12,10 @@ import {
   getDocs,
   setDoc,
   updateDoc,
+  arrayUnion,
   serverTimestamp,
 } from "firebase/firestore";
+
 import { db } from "../firebaseClient.js";
 
 const PROD_CLIENTS_COLLECTION = "clients";
@@ -209,4 +211,19 @@ export async function upsertClientFromContact(env, contactData) {
   }
 
   return existing;
+}
+
+/**
+ * Appends a newly created bookingId to an existing client's lifetime bookingIds array.
+ * @param {string} env Target environment ("prod" or "test").
+ * @param {string} clientId Existing client document ID (e.g., "CL-2026-8K3P").
+ * @param {string} bookingId Newly created booking document ID.
+ */
+export async function appendBookingToClient(env, clientId, bookingId) {
+  if (!clientId || !bookingId) return;
+  const clientRef = doc(db, resolveClientsCollection(env), clientId);
+  await updateDoc(clientRef, {
+    bookingIds: arrayUnion(bookingId),
+    updatedAt: serverTimestamp(),
+  });
 }

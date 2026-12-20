@@ -7,6 +7,8 @@ import {
 
 export default function EventContactDetails({
     bookingId = '',
+    clientId = '',
+    leadId = '',
     firstName, setFirstName,
     lastName, setLastName,
     clientPhone, setClientPhone,
@@ -16,23 +18,25 @@ export default function EventContactDetails({
     leadSourceDetails = '', setLeadSourceDetails = () => { },
     intakeChannel = '',
 }) {
-    const [copiedId, setCopiedId] = useState(false);
+
+    const [copiedField, setCopiedField] = useState('');
 
     // Safely format Firestore timestamp or fallback to string
     const displayDate = requestDate?.toDate
         ? requestDate.toDate().toLocaleString()
         : (requestDate || 'N/A');
 
-    const handleCopyBookingId = async () => {
-        if (!bookingId) return;
+    const handleCopy = async (fieldKey, value) => {
+        if (!value) return;
         try {
-            await navigator.clipboard.writeText(bookingId);
-            setCopiedId(true);
-            setTimeout(() => setCopiedId(false), 1800);
+            await navigator.clipboard.writeText(value);
+            setCopiedField(fieldKey);
+            setTimeout(() => setCopiedField(''), 1800);
         } catch (err) {
-            console.error('Failed to copy Booking ID:', err);
+            console.error(`Failed to copy ${fieldKey}:`, err);
         }
     };
+
 
     const isSocialMedia = leadSource === 'Social Media';
 
@@ -199,30 +203,40 @@ export default function EventContactDetails({
                 </div>
             </div>
 
-            {/* Row 5: Read-Only Booking Reference ID */}
-            <div>
-                <label className="block text-xs font-semibold text-gray-300 uppercase mb-1">
-                    Booking ID
-                </label>
-                <div className="flex items-center gap-2">
-                    <input
-                        type="text"
-                        value={bookingId || 'N/A'}
-                        disabled
-                        className="w-full py-2 px-3 text-sm font-mono border border-[#333] bg-[#333] text-gray-400 rounded cursor-not-allowed outline-none"
-                    />
-                    {bookingId && (
-                        <button
-                            type="button"
-                            onClick={handleCopyBookingId}
-                            className="px-3 py-2 text-xs font-semibold border border-[#444] bg-[#1a1a1a] text-gray-200 hover:border-[#EAB308] hover:text-[#EAB308] rounded transition-colors shrink-0"
-                            title="Copy Booking ID"
-                        >
-                            {copiedId ? 'Copied' : 'Copy'}
-                        </button>
-                    )}
+            {/* Row 5: Read-Only Conditional Full-Width Reference IDs (Hidden when empty) */}
+            {(clientId || leadId || bookingId) && (
+                <div className="space-y-4">
+                    {[
+                        { key: 'clientId', label: 'Client ID', value: clientId, colorClass: 'text-emerald-400' },
+                        { key: 'leadId', label: 'Lead ID', value: leadId, colorClass: 'text-amber-400' },
+                        { key: 'bookingId', label: 'Booking ID', value: bookingId, colorClass: 'text-gray-300' },
+                    ]
+                        .filter((item) => Boolean(item.value))
+                        .map((item) => (
+                            <div key={item.key}>
+                                <label className="block text-xs font-semibold text-gray-300 uppercase mb-1">
+                                    {item.label}
+                                </label>
+                                <div className="flex items-center gap-2">
+                                    <input
+                                        type="text"
+                                        value={item.value}
+                                        disabled
+                                        className={`w-full py-2 px-3 text-sm font-mono border border-[#333] bg-[#333] ${item.colorClass} rounded cursor-not-allowed outline-none`}
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={() => handleCopy(item.key, item.value)}
+                                        className="px-3 py-2 text-xs font-semibold border border-[#444] bg-[#1a1a1a] text-gray-200 hover:border-[#EAB308] hover:text-[#EAB308] rounded transition-colors shrink-0"
+                                        title={`Copy ${item.label}`}
+                                    >
+                                        {copiedField === item.key ? 'Copied' : 'Copy'}
+                                    </button>
+                                </div>
+                            </div>
+                        ))}
                 </div>
-            </div>
+            )}
         </div>
     );
 }

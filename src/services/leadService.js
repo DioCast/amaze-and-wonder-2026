@@ -25,11 +25,10 @@ import {
   normalizePhoneDigits,
 } from "./clientService.js";
 import { LEAD_INTAKE_CHANNELS } from "../constants/leadOptions.js";
+import { createAuditHistoryEntry } from "../utils/auditUtils.js";
 
 const PROD_LEADS_COLLECTION = "leads";
 const TEST_LEADS_COLLECTION = "leads_test";
-const PROD_BOOKINGS_COLLECTION = "bookings";
-const TEST_BOOKINGS_COLLECTION = "bookings_test";
 
 // Unambiguous 32-character alphabet (omits 0/O and 1/I) matching backend IDs
 const LEAD_ID_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -43,15 +42,6 @@ const MAX_ID_ATTEMPTS = 5;
  */
 export function resolveLeadsCollection(env) {
   return env === "test" ? TEST_LEADS_COLLECTION : PROD_LEADS_COLLECTION;
-}
-
-/**
- * Resolves the target Firestore bookings collection from the runtime environment.
- * @param {string} [env="prod"] Target environment ("prod" or "test").
- * @returns {string} Firestore collection name.
- */
-function resolveBookingsCollection(env) {
-  return env === "test" ? TEST_BOOKINGS_COLLECTION : PROD_BOOKINGS_COLLECTION;
 }
 
 /**
@@ -120,8 +110,8 @@ export function subscribeToLeads(env, callback, onError) {
       }));
 
       leads.sort((a, b) => {
-        const isNewA = (a.status || "New") === "New";
-        const isNewB = (b.status || "New") === "New";
+        const isNewA = (a.status || "New Inquiry") === "New Inquiry";
+        const isNewB = (b.status || "New Inquiry") === "New Inquiry";
 
         if (isNewA && !isNewB) return -1;
         if (!isNewA && isNewB) return 1;
@@ -172,6 +162,14 @@ export async function createManualLead(
       continue;
     }
 
+    const firstHistoryEntry =
+      initialAuditEntry ||
+      createAuditHistoryEntry({
+        status: "New Inquiry",
+        note: "Initial lead logged via Management Console",
+        user: "Admin",
+      });
+
     const payload = {
       leadId,
       firstName: (formData.firstName || "").trim(),
@@ -188,12 +186,14 @@ export async function createManualLead(
       aiTriageSummary: "",
       aiPriority: "",
       notes: (formData.notes || "").trim(),
-      status: "New",
+      status: "New Inquiry",
+      ClosedReason: "",
+      ClosedDetails: "",
+      ClosedCategory: "",
       clientId: null,
-      bookingIds: [],
-      linkedBookings: [],
+      convertedBookingId: null,
       convertedAt: null,
-      statusHistory: initialAuditEntry ? [initialAuditEntry] : [],
+      statusHistory: [firstHistoryEntry],
     };
 
     await setDoc(docRef, payload);
@@ -230,74 +230,60 @@ export async function updateLead(env, leadId, updateFields, auditEntry = null) {
 }
 
 /**
- * Atomically promotes a lead into a Client + Booking pair and links both back
- * to the Lead document using a Firestore writeBatch.
+ * Atomically links an AI-created Booking back to its source Lead and Client
+ * using a Firestore writeBatch:
+ * - Client: appends bookingId to lifetime bookingIds[] array
+ * - Lead: locks status to "Converted" with clientId, convertedBookingId, and system audit entry
+ *
+ * Note: clientId and leadId are now stamped onto the Booking document on creation
+ * inside processBookingIntake, eliminating the redundant second write to /bookings.
+ *
  * @param {string} env Target environment ("prod" or "test").
  * @param {Object} lead Source lead document ({ id, leadId, ...data }).
- * @param {Object} [options] Optional conversion overrides and audit entry.
+ * @param {Object} options { bookingId, clientId, firstName, lastName, email, phone, leadSource, leadSourceDetails, leadAuditEntry }
  * @returns {Promise<Object>} { clientId, bookingId, leadId }
  */
-export async function convertLeadToBooking(env, lead, options = {}) {
+export async function finalizeLeadConversion(env, lead, options = {}) {
   if (!lead?.id) {
-    throw new Error("convertLeadToBooking requires a valid lead object.");
+    throw new Error("finalizeLeadConversion requires a valid lead object.");
+  }
+  if (!options.bookingId) {
+    throw new Error("finalizeLeadConversion requires a valid bookingId.");
   }
 
   const leadsCollection = resolveLeadsCollection(env);
   const clientsCollection = resolveClientsCollection(env);
-  const bookingsCollection = resolveBookingsCollection(env);
 
-  // 1. Upsert client record first so we have a guaranteed clientId (CL-2026-XXXX)
-  const clientRecord = await upsertClientFromContact(env, {
-    firstName: options.firstName ?? lead.firstName,
-    lastName: options.lastName ?? lead.lastName,
-    email: options.email ?? lead.email,
-    phone: options.phone ?? lead.phone,
-    leadSource: options.leadSource ?? lead.leadSource,
-    leadSourceDetails: options.leadSourceDetails ?? lead.leadSourceDetails,
-  });
+  // Reuse the pre-resolved clientId from the Client-first intake flow,
+  // with a defensive fallback upsert if a caller didn't pass one.
+  let resolvedClientId = options.clientId || "";
+  if (!resolvedClientId) {
+    const clientRecord = await upsertClientFromContact(env, {
+      firstName: options.firstName ?? lead.firstName,
+      lastName: options.lastName ?? lead.lastName,
+      email: options.email ?? lead.email,
+      phone: options.phone ?? lead.phone,
+      leadSource: options.leadSource ?? lead.leadSource,
+      leadSourceDetails: options.leadSourceDetails ?? lead.leadSourceDetails,
+    });
+    resolvedClientId = clientRecord.clientId;
+  }
 
   const batch = writeBatch(db);
-  const bookingRef = doc(collection(db, bookingsCollection));
-  const bookingId = bookingRef.id;
   const leadRef = doc(db, leadsCollection, lead.id);
-  const clientRef = doc(db, clientsCollection, clientRecord.clientId);
-  const nowIso = new Date().toISOString();
+  const clientRef = doc(db, clientsCollection, resolvedClientId);
 
-  // 2. Create draft booking pre-populated from the lead & client
-  const bookingPayload = {
-    bookingId,
-    clientId: clientRecord.clientId,
-    leadId: lead.leadId || lead.id,
-    firstName: (options.firstName ?? lead.firstName ?? "").trim(),
-    lastName: (options.lastName ?? lead.lastName ?? "").trim(),
-    clientEmail: normalizeEmail(options.email ?? lead.email),
-    clientPhone: (options.phone ?? lead.phone ?? "").trim(),
-    leadSource: (options.leadSource ?? lead.leadSource ?? "").trim(),
-    leadSourceDetails: (
-      options.leadSourceDetails ??
-      lead.leadSourceDetails ??
-      ""
-    ).trim(),
-    rawMessage: (lead.inquiryMessage || "").trim(),
-    intakeChannel: "Lead Conversion",
-    eventStatus: "Pending",
-    isPublished: false,
-    createdAt: serverTimestamp(),
-    lastModified: serverTimestamp(),
-    statusHistory: options.bookingAuditEntry ? [options.bookingAuditEntry] : [],
-  };
+  // 1. Append bookingId to the Client's lifetime bookingIds array
+  batch.update(clientRef, {
+    bookingIds: arrayUnion(options.bookingId),
+    updatedAt: serverTimestamp(),
+  });
 
-  batch.set(bookingRef, bookingPayload);
-
-  // Touch client updatedAt inside the batch
-  batch.update(clientRef, { updatedAt: serverTimestamp() });
-
-  // 3. Mark lead Converted, preserve first conversion timestamp, and link booking
+  // 2. Mark Lead as Converted (terminal) with single convertedBookingId
   const leadUpdates = {
     status: "Converted",
-    clientId: clientRecord.clientId,
-    bookingIds: arrayUnion(bookingId),
-    linkedBookings: arrayUnion({ bookingId, createdAt: nowIso }),
+    clientId: resolvedClientId,
+    convertedBookingId: options.bookingId,
     convertedAt: lead.convertedAt || serverTimestamp(),
     lastModified: serverTimestamp(),
   };
@@ -311,8 +297,8 @@ export async function convertLeadToBooking(env, lead, options = {}) {
   await batch.commit();
 
   return {
-    clientId: clientRecord.clientId,
-    bookingId,
+    clientId: resolvedClientId,
+    bookingId: options.bookingId,
     leadId: lead.leadId || lead.id,
   };
 }

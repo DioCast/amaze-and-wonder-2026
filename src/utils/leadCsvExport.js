@@ -3,6 +3,7 @@
  * Formats lead records (including AI triage, client/booking links, notes,
  * and latest correspondence) into an RFC-4180 compliant CSV download.
  */
+import { getClosedCategory } from "../constants/leadOptions.js";
 
 /**
  * Escapes a cell value for safe RFC-4180 CSV formatting, neutralizing
@@ -74,6 +75,9 @@ export function exportLeadsToCsv(leads = [], env = "prod") {
   const headers = [
     "Lead ID",
     "Status",
+    "Closed Category",
+    "Closed Reason",
+    "Closed Details",
     "AI Priority",
     "First Name",
     "Last Name",
@@ -104,9 +108,16 @@ export function exportLeadsToCsv(leads = [], env = "prod") {
               .join(", ")
           : "";
 
+    const closedReason = lead.ClosedReason || "";
+    const closedCategory =
+      lead.ClosedCategory || getClosedCategory(closedReason);
+
     const rowValues = [
       lead.leadId || lead.id || "",
-      lead.status || "New",
+      lead.status || "New Inquiry",
+      closedCategory,
+      closedReason,
+      lead.ClosedDetails || "",
       lead.aiPriority || "",
       lead.firstName || "",
       lead.lastName || "",

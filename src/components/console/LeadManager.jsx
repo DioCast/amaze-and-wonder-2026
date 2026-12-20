@@ -1,24 +1,30 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
     X,
     Save,
     ArrowRightCircle,
     CheckCircle2,
     AlertCircle,
-    MessageSquarePlus,
 } from 'lucide-react';
 import { auth } from '../../firebaseClient';
-import { resolveActiveUserName } from '../../utils/auditUtils';
 import {
-    LEAD_STATUS_OPTIONS,
+    resolveActiveUserName,
+    createAuditHistoryEntry,
+} from '../../utils/auditUtils';
+import { buildLeadAudit } from '../../utils/leadAudit';
+import {
+    LEAD_CLOSED_REASONS,
+    getAllowedLeadStatusOptions,
     getLeadStatusPillClass,
+    normalizeLeadStatus,
 } from '../../constants/leadOptions';
 import {
     LEAD_SOURCE_OPTIONS,
     SOCIAL_PLATFORM_OPTIONS,
     getLeadSourcePlaceholder,
 } from '../../constants/bookingOptions';
-import { updateLead, convertLeadToBooking } from '../../services/leadService';
+import { updateLead, finalizeLeadConversion } from '../../services/leadService';
+import EventManualBookingIntake from './EventManualBookingIntake';
 
 /**
  * Formats Firestore Timestamps, ISO strings, or Date values in America/Los_Angeles
@@ -40,7 +46,7 @@ function formatHistoryTimestamp(value) {
 
 /**
  * Right-column editor card for inspecting, updating, logging correspondence on,
- * and converting an existing lead record into a client + draft booking.
+ * and converting an existing lead record into a client + AI-parsed booking.
  */
 export default function LeadManager({ lead, env = 'test', onClose }) {
     const [formState, setFormState] = useState({
@@ -50,19 +56,25 @@ export default function LeadManager({ lead, env = 'test', onClose }) {
         phone: '',
         leadSource: '',
         leadSourceDetails: '',
-        status: 'New',
+        status: 'New Inquiry',
+        ClosedReason: '',
+        ClosedDetails: '',
         notes: '',
     });
     const [historyEntries, setHistoryEntries] = useState([]);
     const [correspondenceNote, setCorrespondenceNote] = useState('');
     const [isSaving, setIsSaving] = useState(false);
-    const [isConverting, setIsConverting] = useState(false);
+    const [isConvertingView, setIsConvertingView] = useState(false);
     const [feedback, setFeedback] = useState(null);
     const [conversionResult, setConversionResult] = useState(null);
+    const [copiedField, setCopiedField] = useState(null);
+    const [persistedLead, setPersistedLead] = useState(lead || null);
 
     // Hydrate form fields and local correspondence history when switching leads
     useEffect(() => {
         if (!lead) return;
+        setPersistedLead(lead);
+
         setFormState({
             firstName: lead.firstName || '',
             lastName: lead.lastName || '',
@@ -70,31 +82,69 @@ export default function LeadManager({ lead, env = 'test', onClose }) {
             phone: lead.phone || '',
             leadSource: lead.leadSource || '',
             leadSourceDetails: lead.leadSourceDetails || '',
-            status: lead.status || 'New',
+            status: normalizeLeadStatus(lead.status),
+            ClosedReason: lead.ClosedReason || '',
+            ClosedDetails: lead.ClosedDetails || '',
             notes: lead.notes || '',
         });
         setHistoryEntries(Array.isArray(lead.statusHistory) ? lead.statusHistory : []);
         setCorrespondenceNote('');
         setFeedback(null);
         setConversionResult(null);
+        setIsConvertingView(false);
     }, [lead?.id]);
+
+    // Keep baseline aligned to the current lead ID (prevents a 1-render mismatch when switching rows)
+    const baselineLead =
+        persistedLead && lead && persistedLead.id === lead.id
+            ? persistedLead
+            : lead;
+
+    // Live CDC diff & closing validation anchored to the latest persisted lead baseline
+    const audit = useMemo(
+        () => buildLeadAudit(baselineLead || {}, { ...formState, correspondenceNote }),
+        [baselineLead, formState, correspondenceNote],
+    );
 
     if (!lead) return null;
 
-    const isSocialMedia = formState.leadSource === 'Social Media';
-    const newestFirstHistory = [...historyEntries].reverse();
+    const persistedStatus = normalizeLeadStatus(baselineLead?.status);
 
-    // Separate the newest entry as Latest Log so older entries below do not repeat it
+    const allowedStatusOptions = getAllowedLeadStatusOptions(persistedStatus).filter(
+        (status) => status !== 'Converted' || persistedStatus === 'Converted',
+    );
+    const activeClientId = conversionResult?.clientId || lead.clientId || null;
+    const activeBookingId =
+        conversionResult?.bookingId || lead.convertedBookingId || null;
+    const isTerminalConverted =
+        persistedStatus === 'Converted' || Boolean(activeBookingId);
+    const isClosedSelected = formState.status === 'Closed';
+    const isDiscussionSelected = formState.status === 'Discussion';
+    const showConvertAction = isDiscussionSelected && !isTerminalConverted;
+    const hasWorkingNotes = Boolean((formState.notes || '').trim());
+    const isSocialMedia = formState.leadSource === 'Social Media';
+
+    const leadFullName =
+        [formState.firstName, formState.lastName].filter(Boolean).join(' ').trim() ||
+        'Unknown Contact';
+
+    const handleCopyId = async (field, value) => {
+        if (!value) return;
+        try {
+            await navigator.clipboard.writeText(value);
+            setCopiedField(field);
+            setTimeout(() => {
+                setCopiedField((prev) => (prev === field ? null : prev));
+            }, 1800);
+        } catch (err) {
+            console.error('Failed to copy ID:', err);
+        }
+    };
+
+
+    const newestFirstHistory = [...historyEntries].reverse();
     const latestLog = newestFirstHistory[0] || null;
     const olderHistory = newestFirstHistory.slice(1);
-
-    const activeClientId = conversionResult?.clientId || lead.clientId || null;
-    const linkedBookingIds =
-        Array.isArray(lead.bookingIds) && lead.bookingIds.length > 0
-            ? lead.bookingIds
-            : Array.isArray(lead.linkedBookings)
-                ? lead.linkedBookings.map((item) => item.bookingId).filter(Boolean)
-                : [];
 
     const handleFieldChange = (e) => {
         const { name, value } = e.target;
@@ -108,47 +158,35 @@ export default function LeadManager({ lead, env = 'test', onClose }) {
 
     const handleSaveChanges = async (e) => {
         e.preventDefault();
+        if (!audit.isClosingValid) {
+            setFeedback({
+                type: 'error',
+                message: 'Please select a Closed Reason and enter Closed Details before saving.',
+            });
+            return;
+        }
+        if (!audit.finalAuditNote) return;
+
         setFeedback(null);
         setIsSaving(true);
 
         try {
-            const statusChanged = formState.status !== (lead.status || 'New');
-            const trimmedNote = correspondenceNote.trim();
             const actorName = resolveActiveUserName(auth.currentUser);
+            const auditEntry = createAuditHistoryEntry({
+                status: audit.updateFields.status,
+                note: audit.finalAuditNote,
+                user: actorName,
+                timestamp: new Date().toISOString(),
+            });
 
-            // Record an audit/correspondence entry whenever a note or status change occurs
-            let auditEntry = null;
-            if (trimmedNote || statusChanged) {
-                auditEntry = {
-                    timestamp: new Date().toISOString(),
-                    status: formState.status,
-                    note:
-                        trimmedNote ||
-                        `Status updated from "${lead.status || 'New'}" to "${formState.status}".`,
-                    user: actorName,
-                };
-            }
+            await updateLead(env, lead.id, audit.updateFields, auditEntry);
 
-            await updateLead(
-                env,
-                lead.id,
-                {
-                    firstName: formState.firstName.trim(),
-                    lastName: formState.lastName.trim(),
-                    email: formState.email.trim().toLowerCase(),
-                    phone: formState.phone.trim(),
-                    leadSource: formState.leadSource.trim(),
-                    leadSourceDetails: formState.leadSourceDetails.trim(),
-                    status: formState.status,
-                    notes: formState.notes,
-                },
-                auditEntry,
-            );
+            setPersistedLead((prev) => ({
+                ...(prev || lead),
+                ...audit.updateFields,
+            }));
 
-            if (auditEntry) {
-                setHistoryEntries((prev) => [...prev, auditEntry]);
-            }
-
+            setHistoryEntries((prev) => [...prev, auditEntry]);
             setCorrespondenceNote('');
             setFeedback({
                 type: 'success',
@@ -165,83 +203,101 @@ export default function LeadManager({ lead, env = 'test', onClose }) {
         }
     };
 
-    const handleConvertToBooking = async () => {
+    const handleStartConversion = () => {
+        if (!showConvertAction || !hasWorkingNotes) return;
+        const leadName =
+            [formState.firstName, formState.lastName].filter(Boolean).join(' ') ||
+            lead.leadId ||
+            'this lead';
+
+        const confirmed = window.confirm(
+            `Convert ${leadName} into a Booking?\n\nThis will open the pre-filled Booking Intake form. Once submitted, this lead will be locked as Converted.`,
+        );
+        if (!confirmed) return;
+
         setFeedback(null);
-        setIsConverting(true);
-
-        try {
-            const nowIso = new Date().toISOString();
-            const actorName = resolveActiveUserName(auth.currentUser);
-
-            const leadAuditEntry = {
-                timestamp: nowIso,
-                status: 'Converted',
-                note: 'Converted lead into Client and draft Booking.',
-                user: actorName,
-            };
-            const bookingAuditEntry = {
-                timestamp: nowIso,
-                status: 'Pending',
-                note: `Created from lead ${lead.leadId || lead.id}.`,
-                user: actorName,
-            };
-
-            const result = await convertLeadToBooking(
-                env,
-                { ...lead, ...formState },
-                {
-                    firstName: formState.firstName,
-                    lastName: formState.lastName,
-                    email: formState.email,
-                    phone: formState.phone,
-                    leadSource: formState.leadSource,
-                    leadSourceDetails: formState.leadSourceDetails,
-                    leadAuditEntry,
-                    bookingAuditEntry,
-                },
-            );
-
-            setFormState((prev) => ({ ...prev, status: 'Converted' }));
-            setHistoryEntries((prev) => [...prev, leadAuditEntry]);
-            setConversionResult(result);
-            setFeedback({
-                type: 'success',
-                message: `Converted to Client ${result.clientId} and Booking ${result.bookingId}.`,
-            });
-        } catch (error) {
-            console.error('Failed to convert lead to booking:', error);
-            setFeedback({
-                type: 'error',
-                message: error.message || 'Conversion failed. Please try again.',
-            });
-        } finally {
-            setIsConverting(false);
-        }
+        setIsConvertingView(true);
     };
 
-    const isBusy = isSaving || isConverting;
+    // 1. Destructure clientId from the callback argument:
+    const handleConversionSuccess = async ({ bookingId, clientId, formData: submittedForm }) => {
+        const actorName = resolveActiveUserName(auth.currentUser);
+        const leadAuditEntry = createAuditHistoryEntry({
+            status: 'Converted',
+            note: `Lead converted to Booking ${bookingId}.`,
+            user: actorName,
+            timestamp: new Date().toISOString(),
+        });
+
+        // 2. Pass clientId into finalizeLeadConversion:
+        const result = await finalizeLeadConversion(
+            env,
+            { ...lead, ...formState },
+            {
+                bookingId,
+                clientId,
+                firstName: submittedForm.firstName,
+                lastName: submittedForm.lastName,
+                email: submittedForm.email,
+                phone: submittedForm.phone,
+                leadSource: submittedForm.leadSource,
+                leadSourceDetails: submittedForm.leadSourceDetails,
+                leadAuditEntry,
+            },
+        );
+
+        setFormState((prev) => ({ ...prev, status: 'Converted' }));
+        setHistoryEntries((prev) => [...prev, leadAuditEntry]);
+        setConversionResult(result);
+        setIsConvertingView(false);
+        setFeedback({
+            type: 'success',
+            message: `Converted to Client ${result.clientId} and Booking ${result.bookingId}.`,
+        });
+    };
+
+    const isBusy = isSaving;
+    const isReadOnly = isBusy || isTerminalConverted;
+    const canSave =
+        !isReadOnly && Boolean(audit.finalAuditNote) && audit.isClosingValid;
+
+    // In-place crimson swap when converting this lead into a booking
+    if (isConvertingView) {
+        return (
+            <EventManualBookingIntake
+                env={env}
+                conversionLead={{ ...lead, ...formState }}
+                onCancelConversion={() => setIsConvertingView(false)}
+                onConversionSuccess={handleConversionSuccess}
+            />
+        );
+    }
 
     return (
         <div className="lead-manager-card">
-            {/* Pinned Header */}
+            {/* Pinned Header (Unified 3-Row Layout) */}
             <div className="lead-manager-header">
-                <div>
-                    <div className="lead-manager-meta">
+                <div className="lead-manager-header-main">
+                    <h3 className="forum lead-manager-title">
+                        Lead <span className="section-heading-accent">Manager</span>
+                    </h3>
+                    <p className="lead-manager-identity">
+                        <span className="lead-manager-identity-name">{leadFullName}</span>
+                        <span className="lead-manager-identity-sep">·</span>
                         <span className="lead-manager-code">{lead.leadId || lead.id}</span>
+                    </p>
+                    <div className="lead-manager-pills">
                         <span className={getLeadStatusPillClass(formState.status)}>
                             {formState.status}
                         </span>
                     </div>
-                    <h3 className="forum lead-manager-title">
-                        Lead <span className="section-heading-accent">Manager</span>
-                    </h3>
                 </div>
 
                 <button
                     type="button"
                     onClick={onClose}
                     disabled={isBusy}
-                    className="btn-console-action"
+                    className="btn-console-action shrink-0"
                     title="Close Lead Manager and return to Manual Lead Entry"
                 >
                     <X className="lead-btn-icon" />
@@ -249,58 +305,65 @@ export default function LeadManager({ lead, env = 'test', onClose }) {
                 </button>
             </div>
 
+
             {/* Scrollable Middle Content */}
             <div className="lead-manager-scroll-body console-scroll">
-                {/* Linked Client / Booking IDs + Deliberate Conversion Trigger */}
-                <div className="lead-manager-panel lead-manager-links-box">
-                    <div>
-                        <div>
-                            <span className="lead-manager-muted">Client ID: </span>
-                            {activeClientId ? (
-                                <span className="lead-manager-id-emerald">{activeClientId}</span>
-                            ) : (
-                                <span className="lead-manager-muted">Not created yet</span>
-                            )}
-                        </div>
-                        <div>
-                            <span className="lead-manager-muted">Booking IDs: </span>
-                            {linkedBookingIds.length > 0 ? (
-                                <span className="lead-manager-id-amber">
-                                    {linkedBookingIds.join(', ')}
-                                </span>
-                            ) : (
-                                <span className="lead-manager-muted">None linked</span>
-                            )}
-                        </div>
-                    </div>
-
-                    <button
-                        type="button"
-                        onClick={handleConvertToBooking}
-                        disabled={isBusy}
-                        className="btn-console-action"
-                        title="Convert this lead into a Client record and draft Booking"
-                    >
-                        <ArrowRightCircle className="lead-btn-icon" />
-                        <span>{isConverting ? 'Converting...' : 'Convert to Booking'}</span>
-                    </button>
-                </div>
-
                 {/* Read-Only AI Triage & Original Inquiry Context */}
                 {(lead.aiTriageSummary || lead.inquiryMessage) && (
                     <div className="lead-manager-panel">
                         {lead.aiTriageSummary && (
-                            <div>
+                            <div className="lead-manager-context-block">
                                 <span className="lead-manager-section-label">AI Summary</span>
                                 <p className="lead-manager-copy">{lead.aiTriageSummary}</p>
                             </div>
                         )}
                         {lead.inquiryMessage && (
-                            <div>
-                                <span className="lead-manager-section-label--muted">
+                            <div className="lead-manager-context-block lead-manager-context-block--message">
+                                <span className="lead-manager-section-label lead-manager-section-label--message">
                                     Original Message
                                 </span>
                                 <p className="lead-manager-copy">{lead.inquiryMessage}</p>
+                            </div>
+                        )}
+                    </div>
+                )}
+
+                {/* Linked Client / Booking IDs (hidden when empty) */}
+                {(activeClientId || activeBookingId) && (
+                    <div className="lead-manager-panel lead-manager-id-stack">
+                        {activeClientId && (
+                            <div>
+                                <span className="drawer-label">Client ID</span>
+                                <div className="lead-manager-id-row">
+                                    <div className="lead-manager-id-field lead-manager-id-emerald">
+                                        {activeClientId}
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => handleCopyId('clientId', activeClientId)}
+                                        className="btn-console-action lead-manager-id-copy-btn"
+                                    >
+                                        {copiedField === 'clientId' ? 'Copied' : 'Copy'}
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+
+                        {activeBookingId && (
+                            <div>
+                                <span className="drawer-label">Booking ID</span>
+                                <div className="lead-manager-id-row">
+                                    <div className="lead-manager-id-field lead-manager-id-amber">
+                                        {activeBookingId}
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => handleCopyId('bookingId', activeBookingId)}
+                                        className="btn-console-action lead-manager-id-copy-btn"
+                                    >
+                                        {copiedField === 'bookingId' ? 'Copied' : 'Copy'}
+                                    </button>
+                                </div>
                             </div>
                         )}
                     </div>
@@ -312,51 +375,95 @@ export default function LeadManager({ lead, env = 'test', onClose }) {
                     className="lead-manager-form"
                     noValidate
                 >
-                    {/* Row 1: Pipeline Status & Lead Source */}
+                    {/* Row 1: Contact Name */}
                     <div className="intake-row-2col">
                         <div>
-                            <label htmlFor="mgr-status" className="drawer-label">
-                                Pipeline Status
+                            <label htmlFor="mgr-firstName" className="drawer-label">
+                                First Name
                             </label>
-                            <select
-                                id="mgr-status"
-                                name="status"
-                                value={formState.status}
+                            <input
+                                id="mgr-firstName"
+                                name="firstName"
+                                type="text"
+                                value={formState.firstName}
                                 onChange={handleFieldChange}
-                                disabled={isBusy}
+                                disabled={isReadOnly}
                                 className="drawer-input"
-                            >
-                                {LEAD_STATUS_OPTIONS.map((st) => (
-                                    <option key={st} value={st}>
-                                        {st}
-                                    </option>
-                                ))}
-                            </select>
+                            />
                         </div>
 
                         <div>
-                            <label htmlFor="mgr-leadSource" className="drawer-label">
-                                Lead Source
+                            <label htmlFor="mgr-lastName" className="drawer-label">
+                                Last Name
                             </label>
-                            <select
-                                id="mgr-leadSource"
-                                name="leadSource"
-                                value={formState.leadSource}
+                            <input
+                                id="mgr-lastName"
+                                name="lastName"
+                                type="text"
+                                value={formState.lastName}
                                 onChange={handleFieldChange}
-                                disabled={isBusy}
+                                disabled={isReadOnly}
                                 className="drawer-input"
-                            >
-                                <option value="">Select source...</option>
-                                {LEAD_SOURCE_OPTIONS.map((src) => (
-                                    <option key={src} value={src}>
-                                        {src}
-                                    </option>
-                                ))}
-                            </select>
+                            />
                         </div>
                     </div>
 
-                    {/* Row 2: Source Details placed immediately beneath Lead Source */}
+                    {/* Row 2: Contact Channels */}
+                    <div className="intake-row-2col">
+                        <div>
+                            <label htmlFor="mgr-email" className="drawer-label">
+                                Email
+                            </label>
+                            <input
+                                id="mgr-email"
+                                name="email"
+                                type="email"
+                                value={formState.email}
+                                onChange={handleFieldChange}
+                                disabled={isReadOnly}
+                                className="drawer-input"
+                            />
+                        </div>
+
+                        <div>
+                            <label htmlFor="mgr-phone" className="drawer-label">
+                                Phone
+                            </label>
+                            <input
+                                id="mgr-phone"
+                                name="phone"
+                                type="tel"
+                                value={formState.phone}
+                                onChange={handleFieldChange}
+                                disabled={isReadOnly}
+                                className="drawer-input"
+                            />
+                        </div>
+                    </div>
+
+                    {/* Row 3: Lead Source */}
+                    <div>
+                        <label htmlFor="mgr-leadSource" className="drawer-label">
+                            Lead Source
+                        </label>
+                        <select
+                            id="mgr-leadSource"
+                            name="leadSource"
+                            value={formState.leadSource}
+                            onChange={handleFieldChange}
+                            disabled={isReadOnly}
+                            className="drawer-input"
+                        >
+                            <option value="">Select source...</option>
+                            {LEAD_SOURCE_OPTIONS.map((src) => (
+                                <option key={src} value={src}>
+                                    {src}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
+
+                    {/* Row 4: Source Details */}
                     <div>
                         <label htmlFor="mgr-sourceDetails" className="drawer-label">
                             Source Details
@@ -367,7 +474,7 @@ export default function LeadManager({ lead, env = 'test', onClose }) {
                                 name="leadSourceDetails"
                                 value={formState.leadSourceDetails}
                                 onChange={handleFieldChange}
-                                disabled={isBusy}
+                                disabled={isReadOnly}
                                 className="drawer-input"
                             >
                                 <option value="">Select platform...</option>
@@ -384,83 +491,20 @@ export default function LeadManager({ lead, env = 'test', onClose }) {
                                 type="text"
                                 value={formState.leadSourceDetails}
                                 onChange={handleFieldChange}
-                                disabled={isBusy}
+                                disabled={isReadOnly}
                                 placeholder={getLeadSourcePlaceholder(formState.leadSource)}
                                 className="drawer-input"
                             />
                         )}
                     </div>
 
-                    {/* Row 3: Contact Name */}
-                    <div className="intake-row-2col">
-                        <div>
-                            <label htmlFor="mgr-firstName" className="drawer-label">
-                                First Name
-                            </label>
-                            <input
-                                id="mgr-firstName"
-                                name="firstName"
-                                type="text"
-                                value={formState.firstName}
-                                onChange={handleFieldChange}
-                                disabled={isBusy}
-                                className="drawer-input"
-                            />
-                        </div>
-
-                        <div>
-                            <label htmlFor="mgr-lastName" className="drawer-label">
-                                Last Name
-                            </label>
-                            <input
-                                id="mgr-lastName"
-                                name="lastName"
-                                type="text"
-                                value={formState.lastName}
-                                onChange={handleFieldChange}
-                                disabled={isBusy}
-                                className="drawer-input"
-                            />
-                        </div>
-                    </div>
-
-                    {/* Row 4: Contact Channels */}
-                    <div className="intake-row-2col">
-                        <div>
-                            <label htmlFor="mgr-email" className="drawer-label">
-                                Email
-                            </label>
-                            <input
-                                id="mgr-email"
-                                name="email"
-                                type="email"
-                                value={formState.email}
-                                onChange={handleFieldChange}
-                                disabled={isBusy}
-                                className="drawer-input"
-                            />
-                        </div>
-
-                        <div>
-                            <label htmlFor="mgr-phone" className="drawer-label">
-                                Phone
-                            </label>
-                            <input
-                                id="mgr-phone"
-                                name="phone"
-                                type="tel"
-                                value={formState.phone}
-                                onChange={handleFieldChange}
-                                disabled={isBusy}
-                                className="drawer-input"
-                            />
-                        </div>
-                    </div>
-
                     {/* Mutable Working Notes */}
                     <div>
                         <label htmlFor="mgr-notes" className="drawer-label">
                             Working Notes
+                            <span className="drawer-label-hint">
+                                (AI uses this to build the booking)
+                            </span>
                         </label>
                         <textarea
                             id="mgr-notes"
@@ -468,30 +512,12 @@ export default function LeadManager({ lead, env = 'test', onClose }) {
                             rows={2}
                             value={formState.notes}
                             onChange={handleFieldChange}
-                            disabled={isBusy}
-                            placeholder="Ongoing notes for this lead..."
+                            disabled={isReadOnly}
+                            placeholder="Add discussed event details (date, time, venue, guest count, show type)..."
                             className="drawer-input drawer-textarea intake-textarea--compact"
                         />
                     </div>
 
-                    {/* New Correspondence / Follow-Up Entry */}
-                    <div>
-                        <label htmlFor="mgr-correspondence" className="drawer-label">
-                            <span className="lead-manager-correspondence-header">
-                                <MessageSquarePlus className="lead-btn-icon" />
-                                <span>Log Correspondence / Follow-Up Note</span>
-                            </span>
-                        </label>
-                        <input
-                            id="mgr-correspondence"
-                            type="text"
-                            value={correspondenceNote}
-                            onChange={(e) => setCorrespondenceNote(e.target.value)}
-                            disabled={isBusy}
-                            placeholder="e.g., Left voicemail or sent quote email..."
-                            className="drawer-input"
-                        />
-                    </div>
 
                     {/* Latest Log Callout + Scrollable Older Correspondence History */}
                     <div className="lead-manager-panel">
@@ -505,7 +531,7 @@ export default function LeadManager({ lead, env = 'test', onClose }) {
                             <div className="lead-manager-latest-log">
                                 <div className="lead-manager-history-top">
                                     <div className="lead-manager-history-badge-group">
-                                        <span className={getLeadStatusPillClass(latestLog.status || 'New')}>
+                                        <span className={getLeadStatusPillClass(latestLog.status || 'New Inquiry')}>
                                             {latestLog.status || 'Update'}
                                         </span>
                                         <span className="lead-manager-history-actor-inline">
@@ -533,7 +559,7 @@ export default function LeadManager({ lead, env = 'test', onClose }) {
                                     >
                                         <div className="lead-manager-history-top">
                                             <div className="lead-manager-history-badge-group">
-                                                <span className={getLeadStatusPillClass(entry.status || 'New')}>
+                                                <span className={getLeadStatusPillClass(entry.status || 'New Inquiry')}>
                                                     {entry.status || 'Update'}
                                                 </span>
                                                 <span className="lead-manager-history-actor-inline">
@@ -555,8 +581,8 @@ export default function LeadManager({ lead, env = 'test', onClose }) {
                 {feedback && (
                     <div
                         className={`intake-alert ${feedback.type === 'success'
-                                ? 'intake-alert--success'
-                                : 'intake-alert--error'
+                            ? 'intake-alert--success'
+                            : 'intake-alert--error'
                             }`}
                         role="status"
                     >
@@ -570,18 +596,123 @@ export default function LeadManager({ lead, env = 'test', onClose }) {
                 )}
             </div>
 
-            {/* Pinned Save Lead Footer */}
+            {/* Compact Sticky Footer */}
             <div className="lead-manager-footer">
-                <button
-                    type="submit"
-                    form="lead-manager-form"
-                    disabled={isBusy}
-                    className="gold-button lead-manager-save-btn"
+                <div className="lead-manager-footer-controls">
+                    <div className="lead-manager-footer-status">
+                        <label htmlFor="mgr-status" className="drawer-label">
+                            Pipeline Status
+                        </label>
+                        <select
+                            id="mgr-status"
+                            name="status"
+                            value={formState.status}
+                            onChange={handleFieldChange}
+                            disabled={isReadOnly}
+                            className="drawer-input"
+                        >
+                            {allowedStatusOptions.map((st) => (
+                                <option key={st} value={st}>
+                                    {st}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
+
+                    <div className="lead-manager-footer-note">
+                        <label htmlFor="mgr-correspondence" className="drawer-label">
+                            Follow-Up Note
+                        </label>
+                        <input
+                            id="mgr-correspondence"
+                            type="text"
+                            value={correspondenceNote}
+                            onChange={(e) => setCorrespondenceNote(e.target.value)}
+                            disabled={isReadOnly}
+                            placeholder="e.g., Left voicemail or sent quote..."
+                            className="drawer-input"
+                        />
+                    </div>
+                </div>
+
+                {/* Conditional Closing Reason & Details (shown right in footer when Closed is selected) */}
+                {isClosedSelected && !isTerminalConverted && (
+                    <div className="lead-manager-footer-closed">
+                        <div>
+                            <label htmlFor="mgr-closedReason" className="drawer-label">
+                                Closed Reason *
+                            </label>
+                            <select
+                                id="mgr-closedReason"
+                                name="ClosedReason"
+                                value={formState.ClosedReason}
+                                onChange={handleFieldChange}
+                                disabled={isReadOnly}
+                                required
+                                className="drawer-input"
+                            >
+                                <option value="">Select closing reason...</option>
+                                {LEAD_CLOSED_REASONS.map((item) => (
+                                    <option key={item.value} value={item.value}>
+                                        {item.value}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+
+                        <div>
+                            <label htmlFor="mgr-closedDetails" className="drawer-label">
+                                Closed Details *
+                            </label>
+                            <input
+                                id="mgr-closedDetails"
+                                name="ClosedDetails"
+                                type="text"
+                                value={formState.ClosedDetails}
+                                onChange={handleFieldChange}
+                                disabled={isReadOnly}
+                                required
+                                placeholder="Specific context for closing this lead..."
+                                className="drawer-input"
+                            />
+                        </div>
+                    </div>
+                )}
+
+                <div
+                    className={`lead-manager-footer-actions ${showConvertAction ? 'lead-manager-footer-actions--split' : ''
+                        }`}
                 >
-                    <Save className="lead-btn-icon" />
-                    <span>{isSaving ? 'Saving Lead...' : 'Save Lead'}</span>
-                </button>
+                    {showConvertAction && (
+                        <button
+                            type="button"
+                            onClick={handleStartConversion}
+                            disabled={isReadOnly || !hasWorkingNotes}
+                            className="btn-console-action lead-manager-action-btn"
+                            title={
+                                hasWorkingNotes
+                                    ? 'Convert this lead into a Client record and AI-parsed Booking'
+                                    : 'Add discussed event details to Working Notes before converting'
+                            }
+                        >
+                            <ArrowRightCircle className="lead-btn-icon" />
+                            <span>Convert to Booking</span>
+                        </button>
+                    )}
+
+
+                    <button
+                        type="submit"
+                        form="lead-manager-form"
+                        disabled={!canSave}
+                        className="gold-button lead-manager-action-btn"
+                    >
+                        <Save className="lead-btn-icon" />
+                        <span>{isSaving ? 'Saving...' : 'Save Lead'}</span>
+                    </button>
+                </div>
             </div>
+
         </div>
     );
 }
