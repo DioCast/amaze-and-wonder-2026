@@ -1396,7 +1396,7 @@ input[type="time"]::-webkit-calendar-picker-indicator {
 }
 
 .console-nav-title {
-  font-size: clamp(0.875rem, 5.4vw, 1.25rem);
+  font-size: clamp(0.875rem, 4vw, 1.25rem);
   white-space: nowrap;
   line-height: 1.2;
 }
