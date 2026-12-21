@@ -7,7 +7,7 @@ import SitePreviews from './SitePreviews';
 import EventManagement from './EventManagement';
 import LeadManagement from './LeadManagement';
 import ClientManagement from './ClientManagement';
-import NotificationSettings from './NotificationSettings';
+import SettingsManagement from './SettingsManagement';
 
 
 const WARNING_DELAY_MS = 9 * 60 * 1000; // 9 minutes of inactivity
@@ -180,6 +180,11 @@ export default function ManagementConsole({ env = 'test' }) {
             <main className="flex-1 pt-[110px]">
                 {user ? (
                     <div className="max-w-7xl mx-auto px-6 pb-16 flex flex-col gap-8">
+
+                        <div className="console-section-card console-section-card--preview">
+                            <SitePreviews env={env} />
+                        </div>
+
                         <div className="console-section-card">
                             <EventManagement env={env} />
                         </div>
@@ -195,13 +200,8 @@ export default function ManagementConsole({ env = 'test' }) {
                             />
                         </div>
 
-                        <div className="console-section-card console-section-card--preview">
-                            <SitePreviews env={env} />
-                        </div>
-
-
                         <div className="console-section-card">
-                            <NotificationSettings
+                            <SettingsManagement
                                 env={env}
                                 currentUserEmail={user?.email || ''}
                             />
