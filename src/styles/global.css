@@ -248,6 +248,16 @@ select.drawer-input {
   box-sizing: border-box;
 }
 
+/* Prevent iOS Safari native date/time inputs from overflowing their containers */
+input[type="date"].drawer-input,
+input[type="time"].drawer-input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  -webkit-appearance: none;
+  appearance: none;
+}
 
 /* Matches the gold focus highlight used across EventCoreDetails inputs */
 .drawer-input:focus {
@@ -2072,7 +2082,7 @@ select.drawer-input {
 .clients-count-chip {
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
+  gap: 0.25rem;TY []
   padding: 0.125rem 0.5rem;
   border-radius: 0.25rem;
   background-color: #262626;
