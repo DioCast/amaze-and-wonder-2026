@@ -41,7 +41,7 @@ function buildConversionMessageSeed(lead) {
     const inquiry = (lead.inquiryMessage || '').trim();
 
     if (notes && inquiry) {
-        return `${notes}\n\nOriginal Inquiry:\n${inquiry}`;
+        return `Working Notes: ${notes}\n\nOriginal Inquiry:${inquiry}`;
     }
     return notes || inquiry;
 }
@@ -401,18 +401,31 @@ export default function EventManualBookingIntake({
                     <label htmlFor="booking-message" className="intake-label">
                         Event Notes / Client Message <span className="intake-label-required">*</span>
                     </label>
+                    {isConversionMode && (
+                        <div className="intake-conversion-reminder" role="note">
+                            <AlertCircle className="intake-conversion-reminder-icon" />
+                            <span>
+                                Verify that <strong>event title, date, time, venue, guest count, and show type</strong> are included below before submitting—Gemini parses this box to build the booking.
+                            </span>
+                        </div>
+                    )}
                     <textarea
                         id="booking-message"
                         name="message"
-                        rows={isConversionMode ? 4 : 3}
+                        rows={3}
                         required
                         placeholder="Summarize the event (e.g., Corporate holiday party for 60 guests on Dec 12 at 7 PM in La Jolla)..."
                         value={formData.message}
                         onChange={handleChange}
                         disabled={isLoading}
-                        className="intake-textarea intake-textarea--compact"
+                        className={`intake-textarea ${isConversionMode
+                            ? 'intake-textarea--conversion'
+                            : 'intake-textarea--compact'
+                            }`}
                     />
+
                 </div>
+
 
                 {/* Already Replied Toggle (hidden in conversion mode; assumed true) */}
                 {!isConversionMode && (

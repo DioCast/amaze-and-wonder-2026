@@ -116,12 +116,12 @@ export default function EventsPipeline({
                 type="button"
                 onClick={() => onSelectEvent && onSelectEvent(evt)}
                 className={`w-full text-left px-4 py-3 border-b border-[#2d2d2d] transition-colors duration-150 block cursor-pointer ${isSelected
-                    ? 'bg-[#2a2515] border-l-2 border-l-[#EAB308]'
-                    : 'hover:bg-[#222222]'
+                  ? 'bg-[#2a2515] border-l-2 border-l-[#EAB308]'
+                  : 'hover:bg-[#222222]'
                   }`}
               >
                 {/* Line 1: Client Name + Event Title on left, Status Pills on right */}
-                <div className="flex items-start justify-between gap-3">
+                <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 sm:gap-3">
                   <div className="min-w-0 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                     <span className="text-sm font-semibold text-white truncate">
                       {fullName}
@@ -131,7 +131,7 @@ export default function EventsPipeline({
                     </span>
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
+                  <div className="flex flex-wrap items-center justify-start sm:justify-end gap-1.5 sm:shrink-0">
                     <span className="status-pill status-pill--booking">
                       {evt.eventStatus || 'New Inquiry'}
                     </span>
@@ -182,8 +182,8 @@ export default function EventsPipeline({
                 type="button"
                 onClick={() => setPage(num)}
                 className={`px-2.5 py-1 rounded text-xs font-semibold border transition-colors cursor-pointer ${isCurrent
-                    ? 'bg-[#EAB308] text-black border-[#EAB308]'
-                    : 'bg-[#262626] text-gray-300 border-[#444] hover:border-[#EAB308] hover:text-[#EAB308]'
+                  ? 'bg-[#EAB308] text-black border-[#EAB308]'
+                  : 'bg-[#262626] text-gray-300 border-[#444] hover:border-[#EAB308] hover:text-[#EAB308]'
                   }`}
               >
                 {num}

@@ -7,7 +7,7 @@ import MainContactForm from '../main/MainContactForm';
 import EventManagement from './EventManagement';
 import EventsGrid from '../shared/EventsGrid';
 import LeadManagement from './LeadManagement';
-
+import NotificationSettings from './NotificationSettings';
 
 
 const WARNING_DELAY_MS = 9 * 60 * 1000; // 9 minutes of inactivity
@@ -143,29 +143,37 @@ export default function ManagementConsole({ env = 'test' }) {
 
             {/* Dynamic Header */}
             <nav className="fixed top-0 w-full z-50 bg-black/95 py-3 border-b border-[#333]">
-                <div className="w-full max-w-7xl mx-auto px-6 flex items-center justify-between">
-                    <div className="flex items-center gap-4">
-                        <img src="/images/logo.png" alt="Amaze & Wonder" className="h-[60px] w-auto" />
-                        <span className="forum text-[#EAB308] text-xl font-bold">
+                <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+                        <img
+                            src="/images/logo.png"
+                            alt="Amaze & Wonder"
+                            className="h-11 sm:h-[60px] w-auto shrink-0"
+                        />
+                        <span className="forum text-[#EAB308] text-base sm:text-xl font-bold leading-tight">
                             {user ? 'Amaze & Wonder — Event Management Console' : 'Amaze & Wonder — Admin Login'}
                         </span>
                     </div>
-                    {user && env === 'test' && (
-                        <span className="px-2.5 py-1 text-xs font-bold uppercase tracking-wider rounded bg-amber-500/20 text-[#EAB308] border border-[#EAB308]/50">
-                            Sandbox (Test)
-                        </span>
-                    )}
 
                     {user && (
-                        <button
-                            onClick={handleSignOut}
-                            className="px-4 py-2 text-sm font-semibold text-gray-300 bg-[#262626] hover:bg-[#333] hover:text-white rounded-md transition-colors border border-[#444]"
-                        >
-                            Sign Out
-                        </button>
+                        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+                            {env === 'test' && (
+                                <span className="px-2 sm:px-2.5 py-1 text-[10px] sm:text-xs font-bold uppercase tracking-wider whitespace-nowrap rounded bg-amber-500/20 text-[#EAB308] border border-[#EAB308]/50">
+                                    Sandbox (Test)
+                                </span>
+                            )}
+
+                            <button
+                                onClick={handleSignOut}
+                                className="px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold whitespace-nowrap text-gray-300 bg-[#262626] hover:bg-[#333] hover:text-white rounded-md transition-colors border border-[#444]"
+                            >
+                                Sign Out
+                            </button>
+                        </div>
                     )}
                 </div>
             </nav>
+
 
             {/* Authenticated Console Modules vs. Admin Login */}
             <main className="flex-1 pt-[110px]">
@@ -199,6 +207,14 @@ export default function ManagementConsole({ env = 'test' }) {
                         <div className="console-section-card">
                             <EventsGrid variant="past" env={env} />
                         </div>
+
+                        <div className="console-section-card">
+                            <NotificationSettings
+                                env={env}
+                                currentUserEmail={user?.email || ''}
+                            />
+                        </div>
+
                     </div>
                 ) : (
                     <AdminLogin />

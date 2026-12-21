@@ -65,6 +65,7 @@ export default function LeadManager({ lead, env = 'test', onClose }) {
     const [correspondenceNote, setCorrespondenceNote] = useState('');
     const [isSaving, setIsSaving] = useState(false);
     const [isConvertingView, setIsConvertingView] = useState(false);
+    const [showConvertConfirm, setShowConvertConfirm] = useState(false);
     const [feedback, setFeedback] = useState(null);
     const [conversionResult, setConversionResult] = useState(null);
     const [copiedField, setCopiedField] = useState(null);
@@ -205,16 +206,11 @@ export default function LeadManager({ lead, env = 'test', onClose }) {
 
     const handleStartConversion = () => {
         if (!showConvertAction || !hasWorkingNotes) return;
-        const leadName =
-            [formState.firstName, formState.lastName].filter(Boolean).join(' ') ||
-            lead.leadId ||
-            'this lead';
+        setShowConvertConfirm(true);
+    };
 
-        const confirmed = window.confirm(
-            `Convert ${leadName} into a Booking?\n\nThis will open the pre-filled Booking Intake form. Once submitted, this lead will be locked as Converted.`,
-        );
-        if (!confirmed) return;
-
+    const handleConfirmConversion = () => {
+        setShowConvertConfirm(false);
         setFeedback(null);
         setIsConvertingView(true);
     };
@@ -634,6 +630,41 @@ export default function LeadManager({ lead, env = 'test', onClose }) {
                         />
                     </div>
                 </div>
+
+                {showConvertConfirm && (
+                    <div
+                        className="console-modal-backdrop"
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="convert-modal-title"
+                    >
+                        <div className="console-modal-card">
+                            <h4 id="convert-modal-title" className="console-modal-title">
+                                Convert {leadFullName} into a Booking?
+                            </h4>
+                            <p className="console-modal-body">
+                                This will open the pre-filled Booking Intake form. Once submitted, this lead will be locked as <strong>Converted</strong>.
+                            </p>
+                            <div className="console-modal-actions">
+                                <button
+                                    type="button"
+                                    onClick={() => setShowConvertConfirm(false)}
+                                    className="btn-console-action console-modal-btn"
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={handleConfirmConversion}
+                                    className="gold-button console-modal-btn"
+                                >
+                                    Continue
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                )}
+
 
                 {/* Conditional Closing Reason & Details (shown right in footer when Closed is selected) */}
                 {isClosedSelected && !isTerminalConverted && (
