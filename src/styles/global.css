@@ -1,3 +1,26 @@
+/* ==========================================================================
+   AMAZE & WONDER — GLOBAL STYLESHEET
+   ==========================================================================
+   TABLE OF CONTENTS (Ctrl+F / Cmd+F by section number, e.g., "[08]")
+
+   [01] Tailwind Directives, Resets, Typography & Animations
+   [02] Public Site — Navigation, Responsive Layout & Mobile Rules
+   [03] Public Site — Event Cards & Ticketing CTAs
+   [04] Shared UI Primitives — Buttons, Headers, Pills, Scrollbars & Modals
+   [05] Shared Forms — Intake & Contact Form System
+   [06] Shared Drawer & Manager Form Controls (Base + Modifiers + iOS Fixes)
+   [07] Management Console — Shell & Header Controls
+   [08] Event Management — Panes, Footer & Sub-Section Cards
+   [09] Lead Management — Manual Intake, Conversion Mode & Lead Manager
+   [10] Client Management — Workspace, Directory & Client Manager
+   ========================================================================== */
+
+
+/* ==========================================================================
+   [01] TAILWIND DIRECTIVES, RESETS, TYPOGRAPHY & ANIMATIONS
+   Used globally across MainSite and ManagementConsole
+   ========================================================================== */
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -38,7 +61,11 @@ body {
   animation: bounce 2s infinite;
 }
 
-/* --- RESPONSIVE LAYOUT UTILITIES --- */
+
+/* ==========================================================================
+   [02] PUBLIC SITE — NAVIGATION, RESPONSIVE LAYOUT & MOBILE RULES
+   Used by: MainSite, public Navbar, and public landing sections
+   ========================================================================== */
 
 .responsive-row {
   display: flex;
@@ -48,30 +75,15 @@ body {
   width: 100%;
 }
 
-/* --- UPDATED NAVIGATION CONTAINER --- */
+/* Public top navigation bar — fixed 1.25rem horizontal padding prevents layout jump on resize */
 .nav-container {
-  width: 100%;         
-  max-width: none;     
-  margin: 0;           
+  width: 100%;
+  max-width: none;
+  margin: 0;
   display: flex;
   align-items: center;
-  justify-content: space-between; 
-  
-  /* FIXED PADDING: 
-     We set this to 1.25rem (20px) for ALL screens.
-     It's closer to the left (as you wanted) and won't jump when resizing. 
-  */
-  padding: 0 1.25rem; 
-}
-
-/* Mobile Rules */
-@media (max-width: 768px) {
-  .nav-container {
-    justify-content: space-between; 
-    text-align: left; 
-    
-    /* REMOVED the padding override here so it doesn't jump! */
-  }
+  justify-content: space-between;
+  padding: 0 1.25rem;
 }
 
 .desktop-nav {
@@ -89,7 +101,7 @@ body {
   margin-left: 1rem; /* Space between icons and hamburger */
 }
 
-/* This class centers text ONLY on mobile devices */
+/* Left-aligned on desktop; centers on mobile via media query below */
 .text-center-mobile {
   text-align: left;
 }
@@ -110,8 +122,13 @@ body {
   z-index: 40;
 }
 
-/* --- MOBILE SPECIFIC RULES (Phones & Tablets) --- */
+/* Public site mobile breakpoints (Phones & Tablets) */
 @media (max-width: 768px) {
+  .nav-container {
+    justify-content: space-between;
+    text-align: left;
+  }
+
   .responsive-row {
     flex-direction: column;
     text-align: center;
@@ -126,37 +143,86 @@ body {
 
   h1 { font-size: 3rem !important; }
   h2 { font-size: 2.5rem !important; }
-  
+
   .desktop-nav { display: none; }
   .mobile-menu-btn { display: block; }
-  
+
   .responsive-row img {
     width: 100%;
     max-width: 400px;
   }
-  
+
   form input:not([type="checkbox"]):not([type="radio"]),
   form textarea,
   form select {
     width: 100% !important;
   }
-  
-  /* THE FIX: We added "section" here. 
-     Now this rule only stretches buttons inside the main page sections.
-     It leaves the Logo button (in the Nav) alone! */
+
+  /* Scoped to <section> so nav logo buttons are never stretched */
   section button {
     width: 100%;
     max-width: 300px;
   }
 }
 
-/* --- BUTTON STYLES --- */
+
+/* ==========================================================================
+   [03] PUBLIC SITE — EVENT CARDS & TICKETING CTAS
+   Used by: EventCard.jsx, EventsGrid.jsx
+   ========================================================================== */
+
+/* Anchors .status-pill over upper-right corner of Upcoming Event artwork */
+.event-card-ticket-badge {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  z-index: 10;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+}
+
+/* Muted disabled CTA for "Tickets Coming Soon" and "Sold Out" */
+.event-card-cta-disabled {
+  display: block;
+  width: 100%;
+  text-align: center;
+  padding: 0.625rem 1rem;
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #9ca3af;
+  background-color: #3a3838;
+  border: 1px solid #4b4949;
+  cursor: not-allowed;
+}
+
+/* Informational box-office / gate-only bar when On Sale Now has no online URL */
+.event-card-cta-door {
+  display: block;
+  width: 100%;
+  text-align: center;
+  padding: 0.625rem 1rem;
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #e5e7eb;
+  background-color: #1f1e1e;
+  border: 1px solid #555555;
+}
+
+
+/* ==========================================================================
+   [04] SHARED UI PRIMITIVES — BUTTONS, HEADERS, PILLS, SCROLLBARS & MODALS
+   Used across: Public Site & Management Console modules
+   ========================================================================== */
+
+/* --- Primary Brand CTA Button --- */
 .gold-button {
-  background-color: #EAB308; /* The Original Gold */
+  background-color: #EAB308;
   color: #FFFFFF;
   border: none;
   cursor: pointer;
-  transition: all 0.3s ease; /* Smooth fade effect */
+  transition: all 0.3s ease;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -164,9 +230,9 @@ body {
 }
 
 .gold-button:hover {
-  background-color: #B91C1C; /* The "Red" Hover Effect */
-  transform: translateY(-3px); /* Moves up slightly */
-  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3); /* Adds a shadow */
+  background-color: #B91C1C;
+  transform: translateY(-3px);
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3);
 }
 
 .gold-button:disabled {
@@ -177,117 +243,247 @@ body {
   box-shadow: none;
 }
 
-/* --- EVENT MANAGER DRAWER STYLES --- */
-/* Extracted from EventManager.jsx inline styles to keep layout and focus states centralized */
-
-.drawer-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  background-color: rgba(0, 0, 0, 0.5);
+/* --- Secondary Console Utility Button (Export CSV, Copy, Prev/Next, Cancel) --- */
+.btn-console-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #f3f4f6;
+  background-color: #262626;
+  border: 1px solid #444444;
+  border-radius: 0.375rem;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
 }
 
-.drawer-panel {
-  position: fixed;
-  top: 0;
-  bottom: 0;
-  right: 0;
-  z-index: 110;
-  width: 100%;
-  max-width: 28rem;
-  background-color: #1a1a1a;
-  box-shadow: -10px 0 25px rgba(0, 0, 0, 0.5);
+.btn-console-action:hover:not(:disabled) {
+  border-color: #EAB308;
+  color: #EAB308;
+  background-color: #2e2e2e;
+}
+
+.btn-console-action:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* --- Uniform Section Headers & Console Guides --- */
+.section-header {
+  border-bottom: 1px solid #333;
+  padding-bottom: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.section-header .intake-heading {
+  margin-bottom: 0.35rem;
+}
+
+.section-header .intake-heading:last-child {
+  margin-bottom: 0;
+}
+
+.section-header--with-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.section-header-text {
+  flex: 1 1 280px;
+}
+
+.section-heading-accent {
+  color: #EAB308;
+}
+
+.section-guide {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: #9ca3af;
+}
+
+/* --- Uniform Status Pills (EventsPipeline, EventManager, LeadsPipeline, LeadManager) --- */
+.status-pill-stack {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
+  gap: 0.375rem;
 }
 
-.drawer-footer {
-  background-color: #1a1a1a;
-  border-top: 1px solid #333;
-  display: flex;
-  flex-direction: column;
-}
-
-.drawer-footer-controls {
-  padding: 1rem 1.5rem;
-}
-
-.drawer-field-group {
-  margin-bottom: 1rem;
-}
-
-.drawer-field-group-compact {
-  margin-bottom: 0.5rem;
-}
-
-.drawer-label {
-  display: block;
+.status-pill {
+  display: inline-block;
+  padding: 0.2rem 0.6rem;
   font-size: 0.75rem;
   font-weight: 700;
-  color: #D1D5DB;
-  text-transform: uppercase;
-  margin-bottom: 0.5rem;
-  letter-spacing: 0.05em;
+  line-height: 1.2;
+  border-radius: 9999px;
+  white-space: nowrap;
 }
 
-.drawer-input {
+/* Booking workflow stage */
+.status-pill--booking {
+  background-color: #fef08a;
+  color: #854d0e;
+}
+
+/* Public website visibility */
+.status-pill--published {
+  background-color: #d1fae5;
+  color: #065f46;
+}
+
+/* Ticket sales status — Gray (Not Yet), Blue (On Sale Now), Red (Sold Out) */
+.status-pill--ticket-not-yet {
+  background-color: #e5e7eb;
+  color: #374151;
+}
+
+.status-pill--ticket {
+  background-color: #e0f2fe;
+  color: #075985;
+}
+
+.status-pill--ticket-sold-out {
+  background-color: #fee2e2;
+  color: #991b1b;
+}
+
+/* Lead Pipeline lifecycle pills */
+.status-pill--lead-new {
+  background-color: #fef08a;
+  color: #854d0e;
+}
+
+.status-pill--lead-contacted {
+  background-color: #e0f2fe;
+  color: #075985;
+}
+
+.status-pill--lead-discussion {
+  background-color: #ede9fe;
+  color: #5b21b6;
+}
+
+.status-pill--lead-converted {
+  background-color: #d1fae5;
+  color: #065f46;
+}
+
+.status-pill--lead-closed {
+  background-color: #e5e7eb;
+  color: #374151;
+}
+
+/* --- Blended Dark Scrollbars --- */
+.drawer-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #444 #1a1a1a;
+}
+
+.drawer-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.drawer-scroll::-webkit-scrollbar-track {
+  background: #1a1a1a;
+}
+
+.drawer-scroll::-webkit-scrollbar-thumb {
+  background-color: #444;
+  border-radius: 9999px;
+}
+
+.drawer-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: #EAB308;
+}
+
+/* Used in EventsPipeline, LeadsPipeline, ClientsDirectory, Managers & Intake cards */
+.console-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #444 #151515;
+}
+
+.console-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.console-scroll::-webkit-scrollbar-track {
+  background: #151515;
+}
+
+.console-scroll::-webkit-scrollbar-thumb {
+  background-color: #444;
+  border-radius: 9999px;
+}
+
+.console-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: #666;
+}
+
+/* --- Console Dark-Mode Confirmation Modal (LeadManager Convert Confirm, etc.) --- */
+.console-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background-color: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(2px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.console-modal-card {
   width: 100%;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid #444;
+  max-width: 26rem;
+  background-color: #141414;
+  border: 1px solid rgba(234, 179, 8, 0.45);
+  border-radius: 0.75rem;
+  padding: 1.25rem;
+  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.65);
+}
+
+.console-modal-title {
+  margin: 0 0 0.5rem 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #f9fafb;
+}
+
+.console-modal-body {
+  margin: 0 0 1.25rem 0;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: #d1d5db;
+}
+
+.console-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.console-modal-btn {
+  min-height: 38px;
+  padding: 0.5rem 1rem;
   border-radius: 0.375rem;
-  font-size: 0.875rem;
-  background-color: #262626;
-  color: #FFFFFF;
-  outline: none;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  font-size: 0.825rem;
+  font-weight: 600;
 }
 
-input.drawer-input,
-select.drawer-input {
-  height: 38px;
-  box-sizing: border-box;
-}
 
-/* Prevent iOS Safari native date/time inputs from overflowing their containers */
-input[type="date"].drawer-input,
-input[type="time"].drawer-input {
-  display: block;
-  width: 100%;
-  min-width: 0;
-  max-width: 100%;
-  -webkit-appearance: none;
-  appearance: none;
-}
-
-/* Matches the gold focus highlight used across EventCoreDetails inputs */
-.drawer-input:focus {
-  border-color: #EAB308;
-  box-shadow: 0 0 0 1px #EAB308;
-}
-
-.drawer-textarea {
-  resize: none;
-}
-
-/* --- MANAGEMENT CONSOLE CARD STYLES --- */
-/* Mirrors the AdminLogin card surface so all console modules share one visual container */
-
-.console-section-card {
-  background-color: rgba(45, 45, 45, 0.9);
-  border: 1px solid #444;
-  border-radius: 1rem;
-  padding: 2rem;
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
-}
-
-@media (max-width: 768px) {
-  .console-section-card {
-    padding: 1.25rem;
-  }
-}
-
-/* --- SHARED INTAKE & CONTACT FORM STYLES --- */
-/* Shared by EventManualBookingIntake and MainContactForm for visual parity */
+/* ==========================================================================
+   [05] SHARED FORMS — INTAKE & CONTACT FORM SYSTEM
+   Used by: MainContactForm, EventManualBookingIntake, LeadManualIntake,
+            ClientManualIntake, NotificationSettings
+   ========================================================================== */
 
 .intake-grid {
   display: grid;
@@ -405,6 +601,81 @@ input[type="time"].drawer-input {
   min-height: 120px;
 }
 
+/* Compact textarea override for tight console cards */
+.intake-textarea--compact {
+  min-height: 4.5rem;
+  resize: none;
+}
+
+/* Conversion mode — compact height so submit button fits without outer card scroll */
+.intake-textarea--conversion {
+  min-height: 4.5rem;
+  max-height: 4.75rem;
+  height: 4.75rem;
+  overflow-y: auto;
+}
+
+/* Composite textarea shell with persistent inner placeholder (MainContactForm) */
+.intake-textarea-shell {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  background-color: #1a1a1a;
+  border: 1px solid #444;
+  border-radius: 0.375rem;
+  cursor: text;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.intake-textarea-shell:focus-within {
+  border-color: #EAB308;
+  box-shadow: 0 0 0 1px rgba(234, 179, 8, 0.35);
+}
+
+.intake-textarea-shell--disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.intake-textarea-shell .intake-textarea {
+  background-color: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  outline: none;
+  padding-bottom: 0.35rem;
+  resize: none;
+}
+
+.intake-textarea-shell .intake-textarea:focus {
+  border: none;
+  box-shadow: none;
+  outline: none;
+}
+
+.intake-textarea-hint {
+  padding: 0 0.875rem 0.65rem;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: #6b7280;
+  opacity: 0;
+  pointer-events: none;
+  user-select: none;
+  transition: opacity 0.2s ease;
+}
+
+.intake-textarea-hint--visible {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intake-textarea-shell,
+  .intake-textarea-hint {
+    transition: none;
+  }
+}
+
+/* Checkbox Rows */
 .intake-checkbox-row {
   display: flex;
   align-items: flex-start;
@@ -417,15 +688,10 @@ input[type="time"].drawer-input {
   transition: border-color 0.2s ease;
 }
 
-.lead-intake-form--compact {
-  gap: 0.65rem;
-}
-
 .intake-checkbox-row--compact {
   padding: 0.5rem 0.75rem;
   align-items: center;
 }
-
 
 .intake-checkbox-row:hover {
   border-color: #666;
@@ -440,7 +706,7 @@ input[type="time"].drawer-input {
   cursor: pointer;
 }
 
-/* Radio Card Selector (used in MainContactForm) */
+/* Radio Card Selector (MainContactForm) */
 .intake-radio-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -531,268 +797,131 @@ input[type="time"].drawer-input {
   }
 }
 
-/* --- COMPOSITE TEXTAREA SHELL WITH PERSISTENT INNER PLACEHOLDER --- */
-/* Renders a seamless muted hint at the bottom of the Event Details box
-   with zero layout shift when the native placeholder disappears on input */
 
-.intake-textarea-shell {
+/* ==========================================================================
+   [06] SHARED DRAWER & MANAGER FORM CONTROLS
+   Used by: EventManager, LeadManager, ClientManager, Event*Details
+   ========================================================================== */
+
+.drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background-color: rgba(0, 0, 0, 0.5);
+}
+
+.drawer-panel {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  z-index: 110;
+  width: 100%;
+  max-width: 28rem;
+  background-color: #1a1a1a;
+  box-shadow: -10px 0 25px rgba(0, 0, 0, 0.5);
   display: flex;
   flex-direction: column;
-  width: 100%;
+}
+
+.drawer-footer {
   background-color: #1a1a1a;
+  border-top: 1px solid #333;
+  display: flex;
+  flex-direction: column;
+}
+
+.drawer-footer-controls {
+  padding: 1rem 1.5rem;
+}
+
+.drawer-field-group {
+  margin-bottom: 1rem;
+}
+
+.drawer-field-group-compact {
+  margin-bottom: 0.5rem;
+}
+
+.drawer-label {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #D1D5DB;
+  text-transform: uppercase;
+  margin-bottom: 0.5rem;
+  letter-spacing: 0.05em;
+}
+
+.drawer-label-hint {
+  text-transform: none;
+  font-weight: 400;
+  letter-spacing: normal;
+  color: #9ca3af;
+  margin-left: 0.375rem;
+}
+
+.drawer-input {
+  width: 100%;
+  padding: 0.5rem 0.75rem;
   border: 1px solid #444;
   border-radius: 0.375rem;
-  cursor: text;
+  font-size: 0.875rem;
+  background-color: #262626;
+  color: #FFFFFF;
+  outline: none;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.intake-textarea-shell:focus-within {
+input.drawer-input,
+select.drawer-input {
+  height: 38px;
+  box-sizing: border-box;
+}
+
+.drawer-input:focus {
   border-color: #EAB308;
-  box-shadow: 0 0 0 1px rgba(234, 179, 8, 0.35);
+  box-shadow: 0 0 0 1px #EAB308;
 }
 
-.intake-textarea-shell--disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
+/* Input modifiers (must stay below base .drawer-input) */
+.drawer-input--dark {
+  background-color: #1a1a1a;
 }
 
-/* Strip outer chrome from the nested textarea so the shell owns the border and focus ring */
-.intake-textarea-shell .intake-textarea {
-  background-color: transparent;
-  border: none;
-  border-radius: 0;
-  box-shadow: none;
-  outline: none;
-  padding-bottom: 0.35rem;
-  resize: none; /* Hides the browser's native "//" drag handle so it doesn't float above the bottom hint */
+.drawer-input--currency {
+  padding-left: 1.75rem;
 }
 
-.intake-textarea-shell .intake-textarea:focus {
-  border: none;
-  box-shadow: none;
-  outline: none;
-}
-
-/* Persistent bottom placeholder line — always reserves height to prevent layout jump */
-.intake-textarea-hint {
-  padding: 0 0.875rem 0.65rem;
-  font-size: 0.8rem;
-  line-height: 1.4;
-  color: #6b7280;
-  opacity: 0;
-  pointer-events: none;
-  user-select: none;
-  transition: opacity 0.2s ease;
-}
-
-.intake-textarea-hint--visible {
-  opacity: 1;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .intake-textarea-shell,
-  .intake-textarea-hint {
-    transition: none;
-  }
-}
-
-/* --- UNIFORM SECTION HEADERS & CONSOLE GUIDES --- */
-/* Shared across EventsPipeline and EventsGrid to match the scale and
-   two-tone brand styling of Manual Booking Intake and Get In Touch */
-
-.section-header {
-  border-bottom: 1px solid #333;
-  padding-bottom: 1rem;
-  margin-bottom: 1.5rem;
-}
-
-/* Tighten spacing between the title and the one-line guide */
-.section-header .intake-heading {
-  margin-bottom: 0.35rem;
-}
-
-/* When no guide is rendered (e.g., EventsGrid on the public MainSite),
-   collapse the heading's bottom margin cleanly above the divider line */
-.section-header .intake-heading:last-child {
-  margin-bottom: 0;
-}
-
-.section-heading-accent {
-  color: #EAB308;
-}
-
-/* Subtle one-line helper note displayed only inside Management Console sections */
-.section-guide {
-  margin: 0;
-  font-size: 0.9rem;
-  line-height: 1.5;
+.drawer-input--readonly {
+  background-color: #222;
   color: #9ca3af;
-}
-
-/* --- UNIFORM STATUS PILLS (EventsPipeline & EventManager) --- */
-/* Shared pastel-pill + dark-text hierarchy for booking stage, public visibility,
-   and ticketing state without duplicating hex codes across components */
-
-.status-pill-stack {
+  cursor: not-allowed;
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.375rem;
-}
-
-.status-pill {
-  display: inline-block;
-  padding: 0.2rem 0.6rem;
-  font-size: 0.75rem;
-  font-weight: 700;
-  line-height: 1.2;
-  border-radius: 9999px;
-  white-space: nowrap;
-}
-
-/* Tier 1: Core booking workflow stage (Pending, Confirmed, etc.) */
-.status-pill--booking {
-  background-color: #fef08a;
-  color: #854d0e;
-}
-
-/* Tier 2: Public website visibility */
-.status-pill--published {
-  background-color: #d1fae5;
-  color: #065f46;
-}
-
-/* Tier 3: Ticket sales status — Gray (Not Yet On Sale), Blue (On Sale Now), Red (Sold Out) */
-.status-pill--ticket-not-yet {
-  background-color: #e5e7eb;
-  color: #374151;
-}
-
-.status-pill--ticket {
-  background-color: #e0f2fe;
-  color: #075985;
-}
-
-/* Tier 3 Exception: High-attention callout when a ticketed show sells out */
-.status-pill--ticket-sold-out {
-  background-color: #fee2e2;
-  color: #991b1b;
-}
-
-/* Lead Pipeline lifecycle pills */
-.status-pill--lead-new {
-  background-color: #fef08a;
-  color: #854d0e;
-}
-
-.status-pill--lead-contacted {
-  background-color: #e0f2fe;
-  color: #075985;
-}
-
-.status-pill--lead-discussion {
-  background-color: #ede9fe;
-  color: #5b21b6;
-}
-
-.status-pill--lead-converted {
-  background-color: #d1fae5;
-  color: #065f46;
-}
-
-.status-pill--lead-closed {
-  background-color: #e5e7eb;
-  color: #374151;
-}
-
-
-/* --- CONSOLE SECTION HEADER ACTIONS & UTILITY BUTTONS --- */
-/* Modifier for .section-header when a section includes right-aligned controls
-   (e.g., Export CSV) without altering standard headers like Upcoming/Past Events */
-.section-header--with-actions {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  flex-wrap: wrap;
-  gap: 1rem;
-}
-
-.section-header-text {
-  flex: 1 1 280px;
-}
-
-/* Reusable secondary utility button matching the Management Console theme */
-.btn-console-action {
-  display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.5rem 1rem;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: #f3f4f6;
-  background-color: #262626;
-  border: 1px solid #444444;
-  border-radius: 0.375rem;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
+  height: 38px;
 }
 
-.btn-console-action:hover:not(:disabled) {
-  border-color: #EAB308;
-  color: #EAB308;
-  background-color: #2e2e2e;
-}
-
-.btn-console-action:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-/* --- PUBLIC EVENT CARD TICKET OVERLAY --- */
-/* Anchors the shared .status-pill cleanly over the upper-right corner of
-   Upcoming Event artwork with subtle elevation for legibility on bright images */
-.event-card-ticket-badge {
-  position: absolute;
-  top: 0.75rem;
-  right: 0.75rem;
-  z-index: 10;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
-  pointer-events: none;
-}
-
-/* --- PUBLIC EVENT CARD TICKET CTA STATES --- */
-/* Muted disabled button for Not Yet On Sale ("Tickets Coming Soon") and Sold Out */
-.event-card-cta-disabled {
-  display: block;
-  width: 100%;
-  text-align: center;
-  padding: 0.625rem 1rem;
-  border-radius: 0.5rem;
-  font-size: 0.875rem;
-  font-weight: 600;
+.drawer-input--disabled {
+  border-color: #333;
+  background-color: #333;
   color: #9ca3af;
-  background-color: #3a3838;
-  border: 1px solid #4b4949;
   cursor: not-allowed;
 }
 
-/* Informational box-office / gate-only bar when On Sale Now has no online URL */
-.event-card-cta-door {
-  display: block;
-  width: 100%;
-  text-align: center;
-  padding: 0.625rem 1rem;
-  border-radius: 0.5rem;
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: #e5e7eb;
-  background-color: #1f1e1e;
-  border: 1px solid #555555;
+.drawer-input--mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
-/* --- EVENT MANAGER INLINE WARNING HINT --- */
-/* Alerts staff when On Sale Now is selected without a Ticket URL (Option A failsafe) */
+.drawer-textarea {
+  resize: none;
+}
+
+.drawer-textarea--resizable {
+  resize: vertical;
+}
+
+/* Inline warning callout (e.g., On Sale Now without a Ticket URL) */
 .drawer-hint-warning {
   margin-top: 0.5rem;
   padding: 0.5rem 0.75rem;
@@ -804,404 +933,98 @@ input[type="time"].drawer-input {
   border: 1px solid rgba(234, 179, 8, 0.4);
 }
 
-.drawer-scroll {
-  scrollbar-width: thin;
-  scrollbar-color: #444 #1a1a1a;
-}
-
-.drawer-scroll::-webkit-scrollbar {
-  width: 6px;
-}
-
-.drawer-scroll::-webkit-scrollbar-track {
-  background: #1a1a1a;
-}
-
-.drawer-scroll::-webkit-scrollbar-thumb {
-  background-color: #444;
-  border-radius: 9999px;
-}
-
-/* Compact textarea override for tight console cards (overrides .intake-textarea min-height) */
-.intake-textarea--compact {
-  min-height: 4.5rem;
-  resize: none;
-}
-
-
-/* Blended dark scrollbar for console inner panels (LeadsPipeline, LeadManager, LeadManualIntake) */
-.console-scroll {
-  scrollbar-width: thin;
-  scrollbar-color: #444 #151515;
-}
-
-.console-scroll::-webkit-scrollbar {
-  width: 6px;
-}
-
-.console-scroll::-webkit-scrollbar-track {
-  background: #151515;
-}
-
-.console-scroll::-webkit-scrollbar-thumb {
-  background-color: #444;
-  border-radius: 9999px;
-}
-
-.drawer-scroll::-webkit-scrollbar-thumb:hover {
-  background-color: #EAB308;
-}
-
-.console-scroll::-webkit-scrollbar-thumb:hover {
-  background-color: #666;
-}
-
-/* Lead Manual Intake layout & submit positioning */
-.lead-intake-card {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-}
-
-.lead-intake-form {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  gap: 0.75rem;
-}
-
-.lead-intake-submit {
-  margin-top: auto;
-}
-
-@media (min-width: 1024px) {
-  .lead-intake-card {
-    overflow-y: auto;
-  }
-}
-
-/* Lead Manual Intake layout & submit positioning */
-.lead-intake-card {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-}
-
-.lead-intake-form {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  gap: 0.75rem;
-}
-
-.lead-intake-submit {
-  margin-top: auto;
-}
-
-@media (min-width: 1024px) {
-  .lead-intake-card {
-    overflow-y: auto;
-  }
-}
-
-/* Lead Manual Intake card & controls */
-.lead-intake-card {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  background-color: #1a1a1a;
-  border: 1px solid #333333;
-  border-radius: 0.75rem;
-  padding: 1.25rem;
-  color: #ffffff;
-}
-
-.lead-intake-header {
-  border-bottom: 1px solid #333333;
-  padding-bottom: 0.875rem;
-  margin-bottom: 0.875rem;
-}
-
-/* High-priority crimson border when EventManualBookingIntake runs in Lead Conversion mode */
-.lead-intake-card--conversion {
-  border-color: rgba(185, 28, 28, 0.8);
-  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5);
-}
-
-.lead-intake-header--with-action {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
-
-.lead-intake-title {
-  font-size: 1.25rem;
-  font-weight: 700;
-  color: #ffffff;
-}
-
-.lead-intake-form {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  gap: 0.75rem;
-}
-
-.lead-intake-submit {
+/* Prevent iOS Safari native date/time inputs from overflowing their containers */
+input[type="date"],
+input[type="time"] {
+  display: block;
   width: 100%;
-  padding: 0.75rem 1.5rem;
-  border-radius: 0.375rem;
-  font-weight: 600;
-  font-size: 1rem;
-  margin-top: auto;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  -webkit-appearance: none;
+  appearance: none;
 }
 
-.lead-btn-icon {
-  width: 1rem;
-  height: 1rem;
-  flex-shrink: 0;
+/* Keep native calendar & clock picker icons visible on dark backgrounds */
+input[type="date"]::-webkit-calendar-picker-indicator,
+input[type="time"]::-webkit-calendar-picker-indicator {
+  filter: invert(1);
+  cursor: pointer;
 }
 
-.lead-alert-icon {
-  width: 1.25rem;
-  height: 1.25rem;
-  flex-shrink: 0;
+
+/* ==========================================================================
+   [07] MANAGEMENT CONSOLE — SHELL & HEADER CONTROLS
+   Used by: ManagementConsole.jsx
+   ========================================================================== */
+
+.console-section-card {
+  background-color: rgba(45, 45, 45, 0.9);
+  border: 1px solid #444;
+  border-radius: 1rem;
+  padding: 2rem;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
 }
 
-@media (min-width: 1024px) {
-  .lead-intake-card {
-    overflow-y: auto;
+@media (max-width: 768px) {
+  .console-section-card {
+    padding: 1.25rem;
   }
 }
 
-/* Lead Manager drawer card, pinned header/footer, and scrollable body */
-.lead-manager-card {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  background-color: #1a1a1a;
-  border: 1px solid rgba(234, 179, 8, 0.6);
-  border-radius: 0.75rem;
-  padding: 1.25rem;
-  color: #ffffff;
-  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5);
-}
-
-.lead-manager-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.75rem;
-  border-bottom: 1px solid #333333;
-  padding-bottom: 0.75rem;
-  margin-bottom: 0.875rem;
-  flex-shrink: 0;
-}
-
-.lead-manager-meta {
-  display: flex;
+.console-sandbox-badge,
+.console-signout-btn {
+  display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-}
-
-.lead-manager-code {
+  justify-content: center;
+  padding: 0.375rem 0.75rem;
   font-size: 0.75rem;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  color: #eab308;
-}
-
-.lead-manager-title {
-  font-size: 1.25rem;
-  font-weight: 700;
-  color: #ffffff;
-  margin-top: 0.25rem;
-}
-
-.lead-manager-scroll-body {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding-right: 0.25rem;
-  gap: 0.875rem;
-}
-
-.lead-manager-form {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-
-.lead-manager-panel {
-  padding: 0.75rem;
-  border-radius: 0.5rem;
-  background-color: #151515;
-  border: 1px solid #2d2d2d;
-  font-size: 0.75rem;
-}
-
-.lead-manager-links-box {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
-
-.lead-manager-id-emerald {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  color: #6ee7b7;
-}
-
-.lead-manager-id-amber {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  color: #fcd34d;
-}
-
-.lead-manager-muted {
-  color: #9ca3af;
-}
-
-.lead-manager-section-label {
-  display: block;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: #eab308;
-  margin-bottom: 0.25rem;
-}
-
-.lead-manager-section-label--muted {
-  display: block;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: #9ca3af;
-  margin-bottom: 0.25rem;
-}
-
-.lead-manager-copy {
-  color: #e5e7eb;
-  line-height: 1.5;
-  white-space: pre-wrap;
-  margin: 0;
-}
-
-.lead-manager-context-block .lead-manager-section-label {
-  margin-bottom: 0.2rem; /* Tighter gap between header and its own paragraph */
-}
-
-.lead-manager-context-block + .lead-manager-context-block {
-  margin-top: 0.9rem; /* Clear space before ORIGINAL MESSAGE */
-  padding-top: 0.75rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-
-.lead-manager-correspondence-header {
-  display: flex;
-  align-items: center;
-  gap: 0.375rem;
-}
-
-.lead-manager-latest-log {
-  padding: 0.5rem 0.625rem;
+  line-height: 1.25rem;
+  white-space: nowrap;
   border-radius: 0.375rem;
-  background-color: #1f1c11;
-  border: 1px solid rgba(234, 179, 8, 0.3);
-  margin-top: 0.5rem;
+  border-width: 1px;
+  border-style: solid;
 }
 
-.lead-manager-history-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
+.console-sandbox-badge {
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #eab308;
+  background-color: rgba(245, 158, 11, 0.2);
+  border-color: rgba(234, 179, 8, 0.5);
 }
 
-/* Single scroll container on .lead-manager-scroll-body avoids nested scrollbars */
-.lead-manager-history-list {
-  margin-top: 0.5rem;
-  padding-top: 0.375rem;
-  border-top: 1px solid #242424;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.lead-manager-history-row {
-  padding: 0.375rem 0.25rem;
-  border-bottom: 1px solid #242424;
-}
-
-.lead-manager-history-row:last-child {
-  border-bottom: none;
-}
-
-.lead-manager-history-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-}
-
-.lead-manager-history-badge-group {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-}
-
-.lead-manager-history-actor-inline {
-  font-size: 0.75rem;
+.console-signout-btn {
   font-weight: 600;
   color: #d1d5db;
+  background-color: #262626;
+  border-color: #444;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
 }
 
-.lead-manager-history-time {
-  font-size: 0.6875rem;
-  color: #9ca3af;
-}
-
-.lead-manager-history-note {
-  font-size: 0.75rem;
-  color: #e5e7eb;
-  margin-top: 0.25rem;
-  line-height: 1.4;
-  white-space: pre-line;
-  overflow-wrap: anywhere;
-  word-break: break-word;
-}
-
-
-
-
-.lead-manager-footer {
-  padding-top: 0.75rem;
-  margin-top: 0.75rem;
-  border-top: 1px solid #333333;
-  flex-shrink: 0;
-}
-
-.lead-manager-save-btn {
-  width: 100%;
-  padding: 0.75rem 1.5rem;
-  border-radius: 0.375rem;
-  font-weight: 600;
-  font-size: 1rem;
+.console-signout-btn:hover {
+  background-color: #333;
+  color: #ffffff;
 }
 
 @media (min-width: 640px) {
-  .lead-manager-links-box {
-    flex-direction: row;
-    align-items: center;
+  .console-sandbox-badge,
+  .console-signout-btn {
+    padding: 0.5rem 1rem;
+    font-size: 0.875rem;
   }
 }
 
-/* Event Manager — Responsive Form & Sliding Audit History Panes */
+
+/* ==========================================================================
+   [08] EVENT MANAGEMENT — PANES, FOOTER & SUB-SECTION CARDS
+   Used by: EventManager, EventCoreDetails, EventContactDetails,
+            EventFinancialDetails, EventOtherDetails
+   ========================================================================== */
+
+/* Responsive Form & Sliding Audit History Panes */
 .event-manager-form-pane {
   padding: 0.875rem;
 }
@@ -1251,7 +1074,7 @@ input[type="time"].drawer-input {
   }
 }
 
-/* Event Manager — Compact Footer Action Bar */
+/* Compact Footer Action Bar */
 .event-manager-footer-actions {
   padding: 0.625rem 0.75rem;
   border-top: 1px solid #2a2a2a;
@@ -1307,10 +1130,319 @@ input[type="time"].drawer-input {
   }
 }
 
-/* Lead Manager — Unified 3-Row Header & Copyable ID Rows */
+/* Shared Sub-Section Card & Grid (EventCoreDetails, Contact, Financial, Other) */
+.event-section-card {
+  padding: 1rem;
+  margin-bottom: 1.5rem;
+  background-color: #262626;
+  border: 1px solid #333;
+  border-radius: 0.375rem;
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.25);
+}
+
+.event-section-heading {
+  margin-bottom: 1rem;
+  padding-bottom: 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #ffffff;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  border-bottom: 1px solid #444;
+}
+
+.event-section-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.event-section-grid--flush {
+  margin-bottom: 0;
+}
+
+@media (min-width: 768px) {
+  .event-section-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.event-section-cell {
+  min-width: 0;
+}
+
+.event-section-cell--center {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  margin-top: 1rem;
+}
+
+.event-section-checkbox-row {
+  display: flex;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+.event-section-checkbox-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: #d1d5db;
+  cursor: pointer;
+  transition: color 150ms ease;
+}
+
+.event-section-checkbox-label:hover {
+  color: #ffffff;
+}
+
+.event-section-checkbox {
+  width: 1.25rem;
+  height: 1.25rem;
+  accent-color: #eab308;
+  background-color: #1a1a1a;
+  border: 1px solid #444;
+  border-radius: 0.25rem;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+/* Currency Inputs (EventFinancialDetails, EventOtherDetails) */
+.event-currency-wrap {
+  position: relative;
+}
+
+.event-currency-prefix {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  padding-left: 0.75rem;
+  color: #9ca3af;
+  font-weight: 500;
+  pointer-events: none;
+}
+
+.event-currency-prefix--muted {
+  color: #6b7280;
+}
+
+/* Ticketing Sub-Panel (EventOtherDetails) */
+.event-subpanel {
+  margin-bottom: 1rem;
+  padding: 0.75rem;
+  background-color: #1f1f1f;
+  border: 1px solid #3a3a3a;
+  border-radius: 0.375rem;
+}
+
+.event-subpanel-body {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid #333;
+}
+
+.event-checkbox-card-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  cursor: pointer;
+  user-select: none;
+}
+
+.event-checkbox-card-title {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #ffffff;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.event-checkbox-card-sub {
+  display: block;
+  font-size: 0.75rem;
+  color: #9ca3af;
+  margin-top: 0.125rem;
+}
+
+/* Reference ID Rows (EventContactDetails) */
+.event-id-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.event-id-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.event-id-emerald {
+  color: #34d399;
+}
+
+.event-id-amber {
+  color: #fbbf24;
+}
+
+.event-id-muted {
+  color: #d1d5db;
+}
+
+
+/* ==========================================================================
+   [09] LEAD MANAGEMENT — MANUAL INTAKE, CONVERSION MODE & LEAD MANAGER
+   Used by: LeadManualIntake, LeadManager, EventManualBookingIntake,
+            ClientManualIntake, ClientManager (shared card shell)
+   ========================================================================== */
+
+/* --- Right-Column Intake Card Shell --- */
+.lead-intake-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background-color: #1a1a1a;
+  border: 1px solid #333333;
+  border-radius: 0.75rem;
+  padding: 1.25rem;
+  color: #ffffff;
+}
+
+@media (min-width: 1024px) {
+  .lead-intake-card {
+    overflow-y: auto;
+  }
+}
+
+/* High-priority crimson border when EventManualBookingIntake runs in Lead Conversion mode */
+.lead-intake-card--conversion {
+  border-color: rgba(185, 28, 28, 0.8);
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5);
+}
+
+.lead-intake-header {
+  border-bottom: 1px solid #333333;
+  padding-bottom: 0.875rem;
+  margin-bottom: 0.875rem;
+}
+
+.lead-intake-header--with-action {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.lead-intake-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.lead-intake-form {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 0.75rem;
+}
+
+.lead-intake-form--compact {
+  gap: 0.65rem;
+}
+
+.lead-intake-submit {
+  width: 100%;
+  padding: 0.75rem 1.5rem;
+  border-radius: 0.375rem;
+  font-weight: 600;
+  font-size: 1rem;
+  margin-top: auto;
+}
+
+.lead-btn-icon {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+}
+
+.lead-alert-icon {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex-shrink: 0;
+}
+
+/* Conversion Mode — Crimson Event Details Reminder */
+.intake-conversion-reminder {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.5rem 0.625rem;
+  margin-bottom: 0.5rem;
+  border-radius: 0.375rem;
+  background-color: rgba(185, 28, 28, 0.14);
+  border: 1px solid rgba(239, 68, 68, 0.45);
+  color: #fecaca;
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.intake-conversion-reminder-icon {
+  width: 0.95rem;
+  height: 0.95rem;
+  color: #f87171;
+  flex-shrink: 0;
+  margin-top: 0.1rem;
+}
+
+/* --- Right-Column Manager Card Shell (Shared by LeadManager, EventManager, ClientManager) --- */
+.lead-manager-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background-color: #1a1a1a;
+  border: 1px solid rgba(234, 179, 8, 0.6);
+  border-radius: 0.75rem;
+  padding: 1.25rem;
+  color: #ffffff;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5);
+}
+
+.lead-manager-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border-bottom: 1px solid #333333;
+  padding-bottom: 0.75rem;
+  margin-bottom: 0.875rem;
+  flex-shrink: 0;
+}
+
 .lead-manager-header-main {
   min-width: 0;
   padding-right: 0.5rem;
+}
+
+.lead-manager-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.lead-manager-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #ffffff;
+  margin-top: 0.25rem;
 }
 
 .lead-manager-identity {
@@ -1332,12 +1464,56 @@ input[type="time"].drawer-input {
   color: #6b7280;
 }
 
+.lead-manager-code {
+  font-size: 0.75rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  color: #eab308;
+}
+
 .lead-manager-pills {
   margin-top: 0.5rem;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.375rem;
+}
+
+.lead-manager-scroll-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 0.25rem;
+  gap: 0.875rem;
+}
+
+.lead-manager-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.lead-manager-panel {
+  padding: 0.75rem;
+  border-radius: 0.5rem;
+  background-color: #151515;
+  border: 1px solid #2d2d2d;
+  font-size: 0.75rem;
+}
+
+.lead-manager-links-box {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+@media (min-width: 640px) {
+  .lead-manager-links-box {
+    flex-direction: row;
+    align-items: center;
+  }
 }
 
 .lead-manager-id-stack {
@@ -1375,7 +1551,147 @@ input[type="time"].drawer-input {
   flex-shrink: 0;
 }
 
-/* Lead Manager — Compact Sticky Footer & Matched Action Buttons */
+.lead-manager-id-emerald {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  color: #6ee7b7;
+}
+
+.lead-manager-id-amber {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  color: #fcd34d;
+}
+
+.lead-manager-muted {
+  color: #9ca3af;
+}
+
+.lead-manager-section-label {
+  display: block;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #eab308;
+  margin-bottom: 0.25rem;
+}
+
+.lead-manager-section-label--muted {
+  display: block;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #9ca3af;
+  margin-bottom: 0.25rem;
+}
+
+.lead-manager-copy {
+  color: #e5e7eb;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  margin: 0;
+}
+
+.lead-manager-context-block .lead-manager-section-label {
+  margin-bottom: 0.2rem;
+}
+
+.lead-manager-context-block + .lead-manager-context-block {
+  margin-top: 0.9rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* Correspondence & Audit History Rows (Shared by LeadManager & EventManager) */
+.lead-manager-correspondence-header {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.lead-manager-latest-log {
+  padding: 0.5rem 0.625rem;
+  border-radius: 0.375rem;
+  background-color: #1f1c11;
+  border: 1px solid rgba(234, 179, 8, 0.3);
+  margin-top: 0.5rem;
+}
+
+.lead-manager-history-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.lead-manager-history-list {
+  margin-top: 0.5rem;
+  padding-top: 0.375rem;
+  border-top: 1px solid #242424;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.lead-manager-history-row {
+  padding: 0.375rem 0.25rem;
+  border-bottom: 1px solid #242424;
+}
+
+.lead-manager-history-row:last-child {
+  border-bottom: none;
+}
+
+.lead-manager-history-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.lead-manager-history-badge-group {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.lead-manager-history-actor-inline {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #d1d5db;
+}
+
+.lead-manager-history-time {
+  font-size: 0.6875rem;
+  color: #9ca3af;
+}
+
+.lead-manager-history-note {
+  font-size: 0.75rem;
+  color: #e5e7eb;
+  margin-top: 0.25rem;
+  line-height: 1.4;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+/* Sticky Footer & Action Buttons */
+.lead-manager-footer {
+  padding-top: 0.75rem;
+  margin-top: 0.75rem;
+  border-top: 1px solid #333333;
+  flex-shrink: 0;
+}
+
+.lead-manager-save-btn {
+  width: 100%;
+  padding: 0.75rem 1.5rem;
+  border-radius: 0.375rem;
+  font-weight: 600;
+  font-size: 1rem;
+}
+
 .lead-manager-footer-controls {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
@@ -1427,143 +1743,45 @@ input[type="time"].drawer-input {
   }
 }
 
-.drawer-label-hint {
-  text-transform: none;
-  font-weight: 400;
-  letter-spacing: normal;
-  color: #9ca3af;
-  margin-left: 0.375rem;
-}
 
-/* Conversion Mode — Crimson Event Details Reminder */
-.intake-conversion-reminder {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.5rem;
-  padding: 0.5rem 0.625rem;
-  margin-bottom: 0.5rem;
-  border-radius: 0.375rem;
-  background-color: rgba(185, 28, 28, 0.14);
-  border: 1px solid rgba(239, 68, 68, 0.45);
-  color: #fecaca;
-  font-size: 0.75rem;
-  line-height: 1.4;
-}
+/* ==========================================================================
+   [10] CLIENT MANAGEMENT — WORKSPACE, DIRECTORY & CLIENT MANAGER
+   Used by: ClientManagement, ClientsDirectory, ClientManager
+            (Search & filter classes also shared by EventsPipeline & LeadsPipeline)
+   ========================================================================== */
 
-.intake-conversion-reminder-icon {
-  width: 0.95rem;
-  height: 0.95rem;
-  color: #f87171;
-  flex-shrink: 0;
-  margin-top: 0.1rem;
-}
-
-/* Console Dark-Mode Confirmation Modal */
-.console-modal-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 50;
-  background-color: rgba(0, 0, 0, 0.72);
-  backdrop-filter: blur(2px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1rem;
-}
-
-.console-modal-card {
+/* --- Two-Column 680px Workspace Shell --- */
+.client-management-shell {
   width: 100%;
-  max-width: 26rem;
-  background-color: #141414;
-  border: 1px solid rgba(234, 179, 8, 0.45);
-  border-radius: 0.75rem;
-  padding: 1.25rem;
-  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.65);
-}
-
-.console-modal-title {
-  margin: 0 0 0.5rem 0;
-  font-size: 1.05rem;
-  font-weight: 700;
-  color: #f9fafb;
-}
-
-.console-modal-body {
-  margin: 0 0 1.25rem 0;
-  font-size: 0.85rem;
-  line-height: 1.5;
-  color: #d1d5db;
-}
-
-.console-modal-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.5rem;
-}
-
-.console-modal-btn {
-  min-height: 38px;
-  padding: 0.5rem 1rem;
-  border-radius: 0.375rem;
-  font-size: 0.825rem;
-  font-weight: 600;
-}
-
-/* Conversion Mode — Compact height so the submit button fits without outer card scroll */
-.intake-textarea--conversion {
-  min-height: 4.5rem;
-  max-height: 4.75rem;
-  height: 4.75rem;
-  overflow-y: auto;
-}
-
-/* Console Header Controls (Sandbox Badge & Sign Out Button) */
-.console-sandbox-badge,
-.console-signout-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0.375rem 0.75rem;
-  font-size: 0.75rem;
-  line-height: 1.25rem;
-  white-space: nowrap;
-  border-radius: 0.375rem;
-  border-width: 1px;
-  border-style: solid;
-}
-
-.console-sandbox-badge {
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: #eab308;
-  background-color: rgba(245, 158, 11, 0.2);
-  border-color: rgba(234, 179, 8, 0.5);
-}
-
-.console-signout-btn {
-  font-weight: 600;
-  color: #d1d5db;
-  background-color: #262626;
-  border-color: #444;
-  cursor: pointer;
-  transition: background-color 150ms ease, color 150ms ease;
-}
-
-.console-signout-btn:hover {
-  background-color: #333;
   color: #ffffff;
 }
 
-@media (min-width: 640px) {
-  .console-sandbox-badge,
-  .console-signout-btn {
-    padding: 0.5rem 1rem;
-    font-size: 0.875rem;
+.client-management-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+}
+
+@media (min-width: 1024px) {
+  .client-management-grid {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    height: 680px;
+  }
+
+  .client-management-col--left {
+    grid-column: span 7 / span 7;
+    height: 100%;
+    min-height: 0;
+  }
+
+  .client-management-col--right {
+    grid-column: span 5 / span 5;
+    height: 100%;
+    min-height: 0;
   }
 }
 
-/* Clients Directory (Matches LeadsPipeline Fixed-Height Layout) */
+/* --- Directory Card, Search Bar, Filter Pills & Pagination --- */
 .clients-directory-card {
   background-color: #1a1a1a;
   border: 1px solid #333;
@@ -1592,6 +1810,33 @@ input[type="time"].drawer-input {
   margin-bottom: 1rem;
   flex-wrap: wrap;
   flex-shrink: 0;
+}
+
+.clients-directory-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.clients-directory-title-icon {
+  width: 1.25rem;
+  height: 1.25rem;
+  color: #eab308;
+  flex-shrink: 0;
+}
+
+.clients-count-badge {
+  padding: 0.25rem 0.625rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  border-radius: 0.25rem;
+  background-color: #262626;
+  color: #d1d5db;
+  border: 1px solid #444;
+  white-space: nowrap;
 }
 
 .clients-directory-controls {
@@ -1660,290 +1905,6 @@ input[type="time"].drawer-input {
   background-color: #151515;
 }
 
-.clients-pagination-bar {
-  margin-top: 1rem;
-  padding-top: 0.75rem;
-  border-top: 1px solid #2d2d2d;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-  font-size: 0.75rem;
-  color: #9ca3af;
-  flex-shrink: 0;
-}
-
-.clients-pagination-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.375rem;
-}
-
-.clients-page-btn {
-  padding: 0.25rem 0.625rem;
-  border-radius: 0.25rem;
-  font-size: 0.75rem;
-  font-weight: 600;
-  border: 1px solid #444;
-  background-color: #262626;
-  color: #d1d5db;
-  cursor: pointer;
-  transition: color 150ms ease, border-color 150ms ease, background-color 150ms ease;
-}
-
-.clients-page-btn:hover {
-  border-color: #eab308;
-  color: #eab308;
-}
-
-.clients-page-btn--active {
-  background-color: #eab308;
-  color: #000000;
-  border-color: #eab308;
-}
-
-.clients-page-btn--active:hover {
-  color: #000000;
-}
-
-/* Client Manager In-Place Card Supplements */
-.client-status-pill {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.125rem 0.5rem;
-  border-radius: 0.25rem;
-  font-size: 0.6875rem;
-  font-weight: 600;
-  border-width: 1px;
-  border-style: solid;
-}
-
-.client-status-pill--active {
-  background-color: rgba(16, 185, 129, 0.12);
-  color: #6ee7b7;
-  border-color: rgba(16, 185, 129, 0.35);
-}
-
-.client-status-pill--vip {
-  background-color: rgba(245, 158, 11, 0.15);
-  color: #eab308;
-  border-color: rgba(234, 179, 8, 0.45);
-}
-
-.client-status-pill--dnb {
-  background-color: rgba(239, 68, 68, 0.15);
-  color: #fca5a5;
-  border-color: rgba(239, 68, 68, 0.45);
-}
-
-.client-history-heading {
-  display: flex;
-  align-items: center;
-  gap: 0.375rem;
-  font-size: 0.6875rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: #9ca3af;
-  margin-bottom: 0.5rem;
-}
-
-.client-history-icon {
-  width: 0.875rem;
-  height: 0.875rem;
-  color: #eab308;
-  flex-shrink: 0;
-}
-
-.client-history-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-/* One-liner History Rows inside ClientManager */
-.client-history-line {
-  display: flex;
-  align-items: baseline;
-  gap: 0.375rem;
-  min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  font-size: 0.75rem;
-  line-height: 1.25;
-}
-
-.client-history-date {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  color: #9ca3af;
-  flex-shrink: 0;
-}
-
-.client-history-sep {
-  color: #4b5563;
-  flex-shrink: 0;
-}
-
-.client-history-label {
-  font-weight: 600;
-  color: #f3f4f6;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.client-history-code {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-weight: 600;
-  color: #f3f4f6;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.client-history-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.5rem 0.75rem;
-  border-radius: 0.5rem;
-  background-color: #1c1c1c;
-  border: 1px solid #2d2d2d;
-  font-size: 0.75rem;
-}
-
-.client-history-item-title {
-  font-weight: 600;
-  color: #f3f4f6;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.client-history-item-sub {
-  color: #9ca3af;
-  margin-top: 0.125rem;
-}
-
-.client-history-badge {
-  padding: 0.125rem 0.5rem;
-  border-radius: 0.25rem;
-  background-color: #262626;
-  border: 1px solid #3a3a3a;
-  font-size: 0.6875rem;
-  color: #fcd34d;
-  flex-shrink: 0;
-}
-
-.client-history-badge--lead {
-  color: #d1d5db;
-}
-
-.client-audit-meta {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  padding-top: 0.75rem;
-  border-top: 1px solid #2d2d2d;
-  font-size: 0.6875rem;
-  color: #6b7280;
-}
-
-.client-audit-row {
-  display: flex;
-  align-items: center;
-  gap: 0.375rem;
-}
-
-.client-audit-icon {
-  width: 0.8125rem;
-  height: 0.8125rem;
-  flex-shrink: 0;
-}
-
-.client-manager-footer-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-}
-
-.client-manager-dirty {
-  font-size: 0.75rem;
-  color: #9ca3af;
-}
-
-.client-manager-dirty--unsaved {
-  color: #eab308;
-  font-weight: 600;
-}
-
-.client-manager-footer-btns {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-/* Client Management Two-Column Workspace (Matches LeadManagement 680px Lock) */
-.client-management-shell {
-  width: 100%;
-  color: #ffffff;
-}
-
-.client-management-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1.5rem;
-}
-
-@media (min-width: 1024px) {
-  .client-management-grid {
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    height: 680px;
-  }
-
-  .client-management-col--left {
-    grid-column: span 7 / span 7;
-    height: 100%;
-    min-height: 0;
-  }
-
-  .client-management-col--right {
-    grid-column: span 5 / span 5;
-    height: 100%;
-    min-height: 0;
-  }
-}
-
-/* Clients Directory — Header, Rows, and Metadata Chips */
-.clients-directory-title {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 1.25rem;
-  font-weight: 700;
-  color: #ffffff;
-}
-
-.clients-directory-title-icon {
-  width: 1.25rem;
-  height: 1.25rem;
-  color: #eab308;
-  flex-shrink: 0;
-}
-
-.clients-count-badge {
-  padding: 0.25rem 0.625rem;
-  font-size: 0.75rem;
-  font-weight: 600;
-  border-radius: 0.25rem;
-  background-color: #262626;
-  color: #d1d5db;
-  border: 1px solid #444;
-  white-space: nowrap;
-}
-
 .clients-empty-state {
   padding: 2rem 1rem;
   text-align: center;
@@ -1951,6 +1912,7 @@ input[type="time"].drawer-input {
   color: #9ca3af;
 }
 
+/* Directory Rows & Metadata Chips */
 .clients-row {
   display: block;
   width: 100%;
@@ -2082,7 +2044,7 @@ input[type="time"].drawer-input {
 .clients-count-chip {
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;TY []
+  gap: 0.25rem;
   padding: 0.125rem 0.5rem;
   border-radius: 0.25rem;
   background-color: #262626;
@@ -2102,3 +2064,227 @@ input[type="time"].drawer-input {
   flex-shrink: 0;
 }
 
+/* Pagination Bar */
+.clients-pagination-bar {
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid #2d2d2d;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  font-size: 0.75rem;
+  color: #9ca3af;
+  flex-shrink: 0;
+}
+
+.clients-pagination-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.clients-page-btn {
+  padding: 0.25rem 0.625rem;
+  border-radius: 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  border: 1px solid #444;
+  background-color: #262626;
+  color: #d1d5db;
+  cursor: pointer;
+  transition: color 150ms ease, border-color 150ms ease, background-color 150ms ease;
+}
+
+.clients-page-btn:hover {
+  border-color: #eab308;
+  color: #eab308;
+}
+
+.clients-page-btn--active {
+  background-color: #eab308;
+  color: #000000;
+  border-color: #eab308;
+}
+
+.clients-page-btn--active:hover {
+  color: #000000;
+}
+
+/* --- Client Manager Card Supplements (Status Pills, History & Footer) --- */
+.client-status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.125rem 0.5rem;
+  border-radius: 0.25rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  border-width: 1px;
+  border-style: solid;
+}
+
+.client-status-pill--active {
+  background-color: rgba(16, 185, 129, 0.12);
+  color: #6ee7b7;
+  border-color: rgba(16, 185, 129, 0.35);
+}
+
+.client-status-pill--vip {
+  background-color: rgba(245, 158, 11, 0.15);
+  color: #eab308;
+  border-color: rgba(234, 179, 8, 0.45);
+}
+
+.client-status-pill--dnb {
+  background-color: rgba(239, 68, 68, 0.15);
+  color: #fca5a5;
+  border-color: rgba(239, 68, 68, 0.45);
+}
+
+.client-history-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #9ca3af;
+  margin-bottom: 0.5rem;
+}
+
+.client-history-icon {
+  width: 0.875rem;
+  height: 0.875rem;
+  color: #eab308;
+  flex-shrink: 0;
+}
+
+.client-history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.client-history-line {
+  display: flex;
+  align-items: baseline;
+  gap: 0.375rem;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  font-size: 0.75rem;
+  line-height: 1.25;
+}
+
+.client-history-date {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  color: #9ca3af;
+  flex-shrink: 0;
+}
+
+.client-history-sep {
+  color: #4b5563;
+  flex-shrink: 0;
+}
+
+.client-history-label {
+  font-weight: 600;
+  color: #f3f4f6;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.client-history-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-weight: 600;
+  color: #f3f4f6;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.client-history-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.5rem;
+  background-color: #1c1c1c;
+  border: 1px solid #2d2d2d;
+  font-size: 0.75rem;
+}
+
+.client-history-item-title {
+  font-weight: 600;
+  color: #f3f4f6;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.client-history-item-sub {
+  color: #9ca3af;
+  margin-top: 0.125rem;
+}
+
+.client-history-badge {
+  padding: 0.125rem 0.5rem;
+  border-radius: 0.25rem;
+  background-color: #262626;
+  border: 1px solid #3a3a3a;
+  font-size: 0.6875rem;
+  color: #fcd34d;
+  flex-shrink: 0;
+}
+
+.client-history-badge--lead {
+  color: #d1d5db;
+}
+
+.client-audit-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid #2d2d2d;
+  font-size: 0.6875rem;
+  color: #6b7280;
+}
+
+.client-audit-row {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.client-audit-icon {
+  width: 0.8125rem;
+  height: 0.8125rem;
+  flex-shrink: 0;
+}
+
+.client-manager-footer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.client-manager-dirty {
+  font-size: 0.75rem;
+  color: #9ca3af;
+}
+
+.client-manager-dirty--unsaved {
+  color: #eab308;
+  font-weight: 600;
+}
+
+.client-manager-footer-btns {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}

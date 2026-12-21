@@ -18,7 +18,6 @@ export default function EventContactDetails({
     leadSourceDetails = '', setLeadSourceDetails = () => { },
     intakeChannel = '',
 }) {
-
     const [copiedField, setCopiedField] = useState('');
 
     // Safely format Firestore timestamp or fallback to string
@@ -37,7 +36,6 @@ export default function EventContactDetails({
         }
     };
 
-
     const isSocialMedia = leadSource === 'Social Media';
 
     // Preserve any legacy or manually edited Firestore values that fall outside normalized lists
@@ -54,74 +52,66 @@ export default function EventContactDetails({
         setLeadSourceDetails('');
     };
 
+    const isSourceDetailsDisabled = !leadSource && !leadSourceDetails;
+
     return (
-        <div className="p-4 mb-6 bg-[#262626] border border-[#333] rounded-md shadow-sm">
-            <h3 className="mb-4 text-xs font-bold text-white uppercase tracking-wider border-b border-[#444] pb-2">
+        <div className="event-section-card">
+            <h3 className="event-section-heading">
                 Client Contact Details
             </h3>
 
             {/* Row 1: Client First & Last Name */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-                <div>
-                    <label className="block text-xs font-semibold text-gray-300 uppercase mb-1">
-                        First Name
-                    </label>
+            <div className="event-section-grid">
+                <div className="event-section-cell">
+                    <label className="drawer-label">First Name</label>
                     <input
                         type="text"
                         value={firstName}
                         onChange={(e) => setFirstName(e.target.value)}
-                        className="w-full py-2 px-3 text-sm border border-[#444] bg-[#1a1a1a] text-white rounded outline-none focus:border-[#EAB308] focus:ring-1 focus:ring-[#EAB308] transition-colors"
+                        className="drawer-input drawer-input--dark"
                     />
                 </div>
-                <div>
-                    <label className="block text-xs font-semibold text-gray-300 uppercase mb-1">
-                        Last Name
-                    </label>
+                <div className="event-section-cell">
+                    <label className="drawer-label">Last Name</label>
                     <input
                         type="text"
                         value={lastName}
                         onChange={(e) => setLastName(e.target.value)}
-                        className="w-full py-2 px-3 text-sm border border-[#444] bg-[#1a1a1a] text-white rounded outline-none focus:border-[#EAB308] focus:ring-1 focus:ring-[#EAB308] transition-colors"
+                        className="drawer-input drawer-input--dark"
                     />
                 </div>
             </div>
 
             {/* Row 2: Direct Contact Info */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-                <div>
-                    <label className="block text-xs font-semibold text-gray-300 uppercase mb-1">
-                        Phone
-                    </label>
+            <div className="event-section-grid">
+                <div className="event-section-cell">
+                    <label className="drawer-label">Phone</label>
                     <input
                         type="tel"
                         value={clientPhone}
                         onChange={(e) => setClientPhone(e.target.value)}
-                        className="w-full py-2 px-3 text-sm border border-[#444] bg-[#1a1a1a] text-white rounded outline-none focus:border-[#EAB308] focus:ring-1 focus:ring-[#EAB308] transition-colors"
+                        className="drawer-input drawer-input--dark"
                     />
                 </div>
-                <div>
-                    <label className="block text-xs font-semibold text-gray-300 uppercase mb-1">
-                        Email
-                    </label>
+                <div className="event-section-cell">
+                    <label className="drawer-label">Email</label>
                     <input
                         type="email"
                         value={clientEmail}
                         onChange={(e) => setClientEmail(e.target.value)}
-                        className="w-full py-2 px-3 text-sm border border-[#444] bg-[#1a1a1a] text-white rounded outline-none focus:border-[#EAB308] focus:ring-1 focus:ring-[#EAB308] transition-colors"
+                        className="drawer-input drawer-input--dark"
                     />
                 </div>
             </div>
 
             {/* Row 3: Marketing Attribution (Cascading Social Platform vs. Free-Text Details) */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-                <div>
-                    <label className="block text-xs font-semibold text-gray-300 uppercase mb-1">
-                        Lead Source
-                    </label>
+            <div className="event-section-grid">
+                <div className="event-section-cell">
+                    <label className="drawer-label">Lead Source</label>
                     <select
                         value={leadSource}
                         onChange={handleLeadSourceChange}
-                        className="w-full py-2 px-3 text-sm border border-[#444] bg-[#1a1a1a] text-white rounded outline-none focus:border-[#EAB308] focus:ring-1 focus:ring-[#EAB308] transition-colors"
+                        className="drawer-input drawer-input--dark"
                     >
                         <option value="">Not specified</option>
                         {isLegacyLeadSource && (
@@ -135,15 +125,15 @@ export default function EventContactDetails({
                     </select>
                 </div>
 
-                <div>
-                    <label className="block text-xs font-semibold text-gray-300 uppercase mb-1">
+                <div className="event-section-cell">
+                    <label className="drawer-label">
                         {isSocialMedia ? 'Social Platform' : 'Source Details'}
                     </label>
                     {isSocialMedia ? (
                         <select
                             value={leadSourceDetails}
                             onChange={(e) => setLeadSourceDetails(e.target.value)}
-                            className="w-full py-2 px-3 text-sm border border-[#444] bg-[#1a1a1a] text-white rounded outline-none focus:border-[#EAB308] focus:ring-1 focus:ring-[#EAB308] transition-colors"
+                            className="drawer-input drawer-input--dark"
                         >
                             <option value="">Select platform...</option>
                             {isLegacySocialPlatform && (
@@ -162,72 +152,63 @@ export default function EventContactDetails({
                             type="text"
                             value={leadSourceDetails}
                             onChange={(e) => setLeadSourceDetails(e.target.value)}
-                            disabled={!leadSource && !leadSourceDetails}
+                            disabled={isSourceDetailsDisabled}
                             placeholder={
                                 leadSource
                                     ? 'e.g., Referrer name, venue, or notes...'
                                     : 'Select a lead source first'
                             }
-                            className={`w-full py-2 px-3 text-sm rounded outline-none transition-colors ${!leadSource && !leadSourceDetails
-                                ? 'border border-[#333] bg-[#333] text-gray-400 cursor-not-allowed'
-                                : 'border border-[#444] bg-[#1a1a1a] text-white focus:border-[#EAB308] focus:ring-1 focus:ring-[#EAB308]'
-                                }`}
+                            className={`drawer-input ${isSourceDetailsDisabled ? 'drawer-input--disabled' : 'drawer-input--dark'}`}
                         />
                     )}
                 </div>
             </div>
 
             {/* Row 4: Read-Only System Metadata (Request Date & Intake Origin) */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-                <div>
-                    <label className="block text-xs font-semibold text-gray-300 uppercase mb-1">
-                        Request Date
-                    </label>
+            <div className="event-section-grid">
+                <div className="event-section-cell">
+                    <label className="drawer-label">Request Date</label>
                     <input
                         type="text"
                         value={displayDate}
                         disabled
-                        className="w-full py-2 px-3 text-sm border border-[#333] bg-[#333] text-gray-400 rounded cursor-not-allowed outline-none"
+                        className="drawer-input drawer-input--disabled"
                     />
                 </div>
-                <div>
-                    <label className="block text-xs font-semibold text-gray-300 uppercase mb-1">
-                        Intake Channel
-                    </label>
+                <div className="event-section-cell">
+                    <label className="drawer-label">Intake Channel</label>
                     <input
                         type="text"
                         value={formatIntakeChannel(intakeChannel)}
                         disabled
-                        className="w-full py-2 px-3 text-sm border border-[#333] bg-[#333] text-gray-400 rounded cursor-not-allowed outline-none"
+                        className="drawer-input drawer-input--disabled"
                     />
                 </div>
             </div>
 
             {/* Row 5: Read-Only Conditional Full-Width Reference IDs (Hidden when empty) */}
             {(clientId || leadId || bookingId) && (
-                <div className="space-y-4">
+                <div className="event-id-stack">
                     {[
-                        { key: 'clientId', label: 'Client ID', value: clientId, colorClass: 'text-emerald-400' },
-                        { key: 'leadId', label: 'Lead ID', value: leadId, colorClass: 'text-amber-400' },
-                        { key: 'bookingId', label: 'Booking ID', value: bookingId, colorClass: 'text-gray-300' },
+                        { key: 'clientId', label: 'Client ID', value: clientId, colorClass: 'event-id-emerald' },
+                        { key: 'leadId', label: 'Lead ID', value: leadId, colorClass: 'event-id-amber' },
+                        { key: 'bookingId', label: 'Booking ID', value: bookingId, colorClass: 'event-id-muted' },
                     ]
                         .filter((item) => Boolean(item.value))
                         .map((item) => (
                             <div key={item.key}>
-                                <label className="block text-xs font-semibold text-gray-300 uppercase mb-1">
-                                    {item.label}
-                                </label>
-                                <div className="flex items-center gap-2">
+                                <label className="drawer-label">{item.label}</label>
+                                <div className="event-id-row">
                                     <input
                                         type="text"
                                         value={item.value}
                                         disabled
-                                        className={`w-full py-2 px-3 text-sm font-mono border border-[#333] bg-[#333] ${item.colorClass} rounded cursor-not-allowed outline-none`}
+                                        className={`drawer-input drawer-input--disabled drawer-input--mono ${item.colorClass}`}
                                     />
                                     <button
                                         type="button"
                                         onClick={() => handleCopy(item.key, item.value)}
-                                        className="px-3 py-2 text-xs font-semibold border border-[#444] bg-[#1a1a1a] text-gray-200 hover:border-[#EAB308] hover:text-[#EAB308] rounded transition-colors shrink-0"
+                                        className="btn-console-action lead-manager-id-copy-btn"
                                         title={`Copy ${item.label}`}
                                     >
                                         {copiedField === item.key ? 'Copied' : 'Copy'}

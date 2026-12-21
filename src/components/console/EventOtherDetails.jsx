@@ -33,55 +33,55 @@ export default function EventOtherDetails({
     };
 
     return (
-        <div className="p-4 mb-6 bg-[#262626] border border-[#333] rounded-md shadow-sm">
-            <h3 className="mb-4 text-xs font-bold text-white uppercase tracking-wider border-b border-[#444] pb-2">
+        <div className="event-section-card">
+            <h3 className="event-section-heading">
                 Other Details
             </h3>
 
             {/* Event Promo / Card Image URL */}
-            <div className="mb-4">
-                <label className="block text-xs font-semibold text-gray-300 uppercase mb-1">
+            <div className="drawer-field-group">
+                <label className="drawer-label">
                     Image URL
                 </label>
                 <input
                     type="text"
                     value={imageURL}
                     onChange={(e) => setImageURL(e.target.value)}
-                    className="w-full py-2 px-3 text-sm border border-[#444] bg-[#1a1a1a] text-white rounded outline-none focus:border-[#EAB308] focus:ring-1 focus:ring-[#EAB308] transition-colors"
+                    className="drawer-input drawer-input--dark"
                     placeholder="https://..."
                 />
             </div>
 
             {/* Ticketing Toggle & Conditional Fields */}
-            <div className="mb-4 p-3 bg-[#1f1f1f] border border-[#3a3a3a] rounded">
-                <label className="flex items-start gap-2.5 cursor-pointer select-none">
+            <div className="event-subpanel">
+                <label className="event-checkbox-card-label">
                     <input
                         type="checkbox"
                         checked={Boolean(isTicketed)}
                         onChange={handleTicketedToggle}
-                        className="mt-0.5 h-4 w-4 accent-[#EAB308] cursor-pointer"
+                        className="event-section-checkbox"
                     />
                     <span>
-                        <span className="block text-xs font-semibold text-white uppercase tracking-wide">
+                        <span className="event-checkbox-card-title">
                             Ticketed Event
                         </span>
-                        <span className="block text-xs text-gray-400 mt-0.5">
+                        <span className="event-checkbox-card-sub">
                             Enable if this show sells public tickets (displays ticket status in the pipeline and public card).
                         </span>
                     </span>
                 </label>
 
                 {isTicketed && (
-                    <div className="mt-4 pt-4 border-t border-[#333]">
-                        <div className="mb-4">
-                            <label className="block text-xs font-semibold text-gray-300 uppercase mb-1">
+                    <div className="event-subpanel-body">
+                        <div className="drawer-field-group">
+                            <label className="drawer-label">
                                 Ticket URL
                             </label>
                             <input
                                 type="text"
                                 value={ticketURL}
                                 onChange={(e) => setTicketURL(e.target.value)}
-                                className="w-full py-2 px-3 text-sm border border-[#444] bg-[#1a1a1a] text-white rounded outline-none focus:border-[#EAB308] focus:ring-1 focus:ring-[#EAB308] transition-colors"
+                                className="drawer-input drawer-input--dark"
                                 placeholder="https://eventbrite.com/..."
                             />
                             {showDoorOnlyWarning && (
@@ -93,33 +93,31 @@ export default function EventOtherDetails({
                             )}
                         </div>
 
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div>
-                                <label className="block text-xs font-semibold text-gray-300 uppercase mb-1">
+                        <div className="event-section-grid event-section-grid--flush">
+                            <div className="event-section-cell">
+                                <label className="drawer-label">
                                     Ticket Price
                                 </label>
-                                <div className="relative">
-                                    <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-400 font-medium">
-                                        $
-                                    </span>
+                                <div className="event-currency-wrap">
+                                    <span className="event-currency-prefix">$</span>
                                     <input
                                         type="number"
                                         value={ticketPrice}
                                         onChange={(e) => setTicketPrice(e.target.value)}
-                                        className="w-full py-2 pr-3 pl-7 text-sm border border-[#444] bg-[#1a1a1a] text-white rounded outline-none focus:border-[#EAB308] focus:ring-1 focus:ring-[#EAB308] transition-colors"
+                                        className="drawer-input drawer-input--dark drawer-input--currency"
                                         placeholder="0.00"
                                     />
                                 </div>
                             </div>
 
-                            <div>
-                                <label className="block text-xs font-semibold text-gray-300 uppercase mb-1">
+                            <div className="event-section-cell">
+                                <label className="drawer-label">
                                     Ticket Status
                                 </label>
                                 <select
                                     value={effectiveTicketStatus}
                                     onChange={(e) => setTicketStatus(e.target.value)}
-                                    className="w-full py-2 px-3 text-sm border border-[#444] bg-[#1a1a1a] text-white rounded outline-none focus:border-[#EAB308] focus:ring-1 focus:ring-[#EAB308] transition-colors"
+                                    className="drawer-input drawer-input--dark"
                                 >
                                     {isLegacyTicketStatus && (
                                         <option value={ticketStatus}>
@@ -140,14 +138,14 @@ export default function EventOtherDetails({
 
             {/* Public / Internal Event Summary */}
             <div>
-                <label className="block text-xs font-semibold text-gray-300 uppercase mb-1">
+                <label className="drawer-label">
                     Event Overview
                 </label>
                 <textarea
                     rows="3"
                     value={eventOverview}
                     onChange={(e) => setEventOverview(e.target.value)}
-                    className="w-full py-2 px-3 text-sm border border-[#444] bg-[#1a1a1a] text-white rounded outline-none focus:border-[#EAB308] focus:ring-1 focus:ring-[#EAB308] transition-colors resize-y"
+                    className="drawer-input drawer-input--dark drawer-textarea--resizable"
                 />
             </div>
         </div>
