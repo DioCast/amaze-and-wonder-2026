@@ -7,6 +7,7 @@ import MainContactForm from '../main/MainContactForm';
 import EventManagement from './EventManagement';
 import EventsGrid from '../shared/EventsGrid';
 import LeadManagement from './LeadManagement';
+import ClientManagement from './ClientManagement';
 import NotificationSettings from './NotificationSettings';
 
 
@@ -158,17 +159,18 @@ export default function ManagementConsole({ env = 'test' }) {
                     {user && (
                         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
                             {env === 'test' && (
-                                <span className="px-2 sm:px-2.5 py-1 text-[10px] sm:text-xs font-bold uppercase tracking-wider whitespace-nowrap rounded bg-amber-500/20 text-[#EAB308] border border-[#EAB308]/50">
+                                <span className="console-sandbox-badge">
                                     Sandbox (Test)
                                 </span>
                             )}
 
                             <button
                                 onClick={handleSignOut}
-                                className="px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold whitespace-nowrap text-gray-300 bg-[#262626] hover:bg-[#333] hover:text-white rounded-md transition-colors border border-[#444]"
+                                className="console-signout-btn"
                             >
                                 Sign Out
                             </button>
+
                         </div>
                     )}
                 </div>
@@ -199,6 +201,14 @@ export default function ManagementConsole({ env = 'test' }) {
                         <div className="console-section-card">
                             <LeadManagement env={env} />
                         </div>
+
+                        <div className="console-section-card">
+                            <ClientManagement
+                                env={env}
+                                currentUserEmail={user?.email || ''}
+                            />
+                        </div>
+
 
                         <div className="console-section-card">
                             <EventsGrid variant="upcoming" env={env} />

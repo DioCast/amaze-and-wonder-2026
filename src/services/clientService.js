@@ -9,6 +9,8 @@ import {
   doc,
   query,
   where,
+  orderBy,
+  onSnapshot,
   getDocs,
   setDoc,
   updateDoc,
@@ -25,6 +27,8 @@ const TEST_CLIENTS_COLLECTION = "clients_test";
 const CLIENT_ID_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const CLIENT_ID_SUFFIX_LENGTH = 5;
 const MAX_ID_ATTEMPTS = 5;
+
+export const CLIENT_STATUS_OPTIONS = ["Active", "VIP", "Do Not Book"];
 
 /**
  * Resolves the target Firestore clients collection from the runtime environment.
@@ -50,7 +54,7 @@ function getPacificYear() {
 }
 
 /**
- * Generates a human-readable Client ID (e.g., "CL-2026-8K3P") anchored to Pacific year.
+ * Generates a human-readable Client ID (e.g., "CL-2026-8K3P2") anchored to Pacific year.
  * @returns {string} Formatted Client ID.
  */
 export function generateClientId() {
@@ -86,6 +90,45 @@ export function normalizePhoneDigits(rawPhone) {
     return digits.slice(1);
   }
   return digits;
+}
+
+/**
+ * Validates and normalizes a client status value.
+ * @param {string} rawStatus Candidate status string.
+ * @returns {string} Valid status ("Active", "VIP", or "Do Not Book").
+ */
+export function normalizeClientStatus(rawStatus) {
+  const trimmed = (rawStatus || "").trim();
+  return CLIENT_STATUS_OPTIONS.includes(trimmed) ? trimmed : "Active";
+}
+
+/**
+ * Subscribes to real-time updates for all clients in the target environment.
+ * @param {string} env Target environment ("prod" or "test").
+ * @param {Function} onUpdate Callback receiving an array of client records.
+ * @param {Function} [onError] Optional error callback.
+ * @returns {Function} Unsubscribe function.
+ */
+export function subscribeToClients(env, onUpdate, onError) {
+  const colRef = collection(db, resolveClientsCollection(env));
+  const q = query(colRef, orderBy("createdAt", "desc"));
+
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const clients = snapshot.docs.map((docSnap) => ({
+        id: docSnap.id,
+        ...docSnap.data(),
+      }));
+      onUpdate(clients);
+    },
+    (error) => {
+      console.error("Failed to subscribe to clients:", error);
+      if (typeof onError === "function") {
+        onError(error);
+      }
+    },
+  );
 }
 
 /**
@@ -127,25 +170,36 @@ export async function findClientByContact(
 }
 
 /**
- * Creates a new client document using a collision-safe CL-2026-XXXX ID.
+ * Creates a new client document using a collision-safe CL-2026-XXXXX ID.
  * @param {string} env Target environment ("prod" or "test").
- * @param {Object} contactData Client contact details.
+ * @param {Object} contactData Client contact and CRM profile details.
+ * @param {string} [actor="system"] Admin email or "system" for audit attribution.
  * @returns {Promise<Object>} Created client record ({ id, clientId, ...data }).
  */
-export async function createClientRecord(env, contactData) {
+export async function createClientRecord(env, contactData, actor = "system") {
   const collectionName = resolveClientsCollection(env);
   const cleanEmail = normalizeEmail(contactData.email);
   const formattedPhone = (contactData.phone || "").trim();
   const phoneNormalized = normalizePhoneDigits(formattedPhone);
+  const cleanActor = (actor || "system").trim() || "system";
 
   const basePayload = {
     firstName: (contactData.firstName || "").trim(),
     lastName: (contactData.lastName || "").trim(),
+    organization: (contactData.organization || "").trim(),
     email: cleanEmail,
     phone: formattedPhone,
     phoneNormalized,
     leadSource: (contactData.leadSource || "").trim(),
     leadSourceDetails: (contactData.leadSourceDetails || "").trim(),
+    status: normalizeClientStatus(contactData.status),
+    notes: (contactData.notes || "").trim(),
+    bookingIds: Array.isArray(contactData.bookingIds)
+      ? contactData.bookingIds
+      : [],
+    leadIds: Array.isArray(contactData.leadIds) ? contactData.leadIds : [],
+    createdBy: cleanActor,
+    updatedBy: cleanActor,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   };
@@ -155,7 +209,6 @@ export async function createClientRecord(env, contactData) {
     const docRef = doc(db, collectionName, clientId);
     const payload = { ...basePayload, clientId };
 
-    // Use setDoc with merge: false via pre-check or clean ID generation
     await setDoc(docRef, payload);
     return { id: clientId, ...payload };
   }
@@ -164,26 +217,32 @@ export async function createClientRecord(env, contactData) {
 }
 
 /**
- * Finds an existing client by email/phone or creates a new CL-2026-XXXX record.
+ * Finds an existing client by email/phone or creates a new CL-2026-XXXXX record.
  * Fills in missing contact fields on existing records without clobbering existing data.
  * @param {string} env Target environment ("prod" or "test").
  * @param {Object} contactData Incoming contact fields.
+ * @param {string} [actor="system"] Admin email or "system" for audit attribution.
  * @returns {Promise<Object>} Resolved client record ({ id, clientId, ...data }).
  */
-export async function upsertClientFromContact(env, contactData) {
+export async function upsertClientFromContact(
+  env,
+  contactData,
+  actor = "system",
+) {
   const existing = await findClientByContact(env, {
     email: contactData.email,
     phone: contactData.phone,
   });
 
   if (!existing) {
-    return createClientRecord(env, contactData);
+    return createClientRecord(env, contactData, actor);
   }
 
   const collectionName = resolveClientsCollection(env);
   const cleanEmail = normalizeEmail(contactData.email);
   const formattedPhone = (contactData.phone || "").trim();
   const phoneNormalized = normalizePhoneDigits(formattedPhone);
+  const cleanActor = (actor || "system").trim() || "system";
   const updates = {};
 
   if (!existing.firstName && contactData.firstName) {
@@ -191,6 +250,9 @@ export async function upsertClientFromContact(env, contactData) {
   }
   if (!existing.lastName && contactData.lastName) {
     updates.lastName = contactData.lastName.trim();
+  }
+  if (!existing.organization && contactData.organization) {
+    updates.organization = contactData.organization.trim();
   }
   if (!existing.email && cleanEmail) {
     updates.email = cleanEmail;
@@ -203,8 +265,12 @@ export async function upsertClientFromContact(env, contactData) {
     updates.leadSource = contactData.leadSource.trim();
     updates.leadSourceDetails = (contactData.leadSourceDetails || "").trim();
   }
+  if (!existing.notes && contactData.notes) {
+    updates.notes = contactData.notes.trim();
+  }
 
   if (Object.keys(updates).length > 0) {
+    updates.updatedBy = cleanActor;
     updates.updatedAt = serverTimestamp();
     await updateDoc(doc(db, collectionName, existing.id), updates);
     return { ...existing, ...updates };
@@ -214,9 +280,49 @@ export async function upsertClientFromContact(env, contactData) {
 }
 
 /**
+ * Updates an existing client profile from the Client Manager drawer.
+ * Automatically normalizes email, phone digits, and status, and stamps audit fields.
+ * @param {string} env Target environment ("prod" or "test").
+ * @param {string} clientId Existing client document ID (e.g., "CL-2026-8K3P2").
+ * @param {Object} profileData Updated client fields.
+ * @param {string} [updatedBy=""] Authenticated admin email.
+ * @returns {Promise<Object>} The sanitized update payload written to Firestore.
+ */
+export async function updateClientRecord(
+  env,
+  clientId,
+  profileData,
+  updatedBy = "",
+) {
+  if (!clientId) {
+    throw new Error("Client ID is required to update a client record.");
+  }
+
+  const formattedPhone = (profileData.phone || "").trim();
+  const payload = {
+    firstName: (profileData.firstName || "").trim(),
+    lastName: (profileData.lastName || "").trim(),
+    organization: (profileData.organization || "").trim(),
+    email: normalizeEmail(profileData.email),
+    phone: formattedPhone,
+    phoneNormalized: normalizePhoneDigits(formattedPhone),
+    leadSource: (profileData.leadSource || "").trim(),
+    leadSourceDetails: (profileData.leadSourceDetails || "").trim(),
+    status: normalizeClientStatus(profileData.status),
+    notes: (profileData.notes || "").trim(),
+    updatedBy: (updatedBy || "system").trim() || "system",
+    updatedAt: serverTimestamp(),
+  };
+
+  const clientRef = doc(db, resolveClientsCollection(env), clientId);
+  await updateDoc(clientRef, payload);
+  return payload;
+}
+
+/**
  * Appends a newly created bookingId to an existing client's lifetime bookingIds array.
  * @param {string} env Target environment ("prod" or "test").
- * @param {string} clientId Existing client document ID (e.g., "CL-2026-8K3P").
+ * @param {string} clientId Existing client document ID (e.g., "CL-2026-8K3P2").
  * @param {string} bookingId Newly created booking document ID.
  */
 export async function appendBookingToClient(env, clientId, bookingId) {
@@ -224,6 +330,21 @@ export async function appendBookingToClient(env, clientId, bookingId) {
   const clientRef = doc(db, resolveClientsCollection(env), clientId);
   await updateDoc(clientRef, {
     bookingIds: arrayUnion(bookingId),
+    updatedAt: serverTimestamp(),
+  });
+}
+
+/**
+ * Appends a leadId to an existing client's lifetime leadIds array.
+ * @param {string} env Target environment ("prod" or "test").
+ * @param {string} clientId Existing client document ID (e.g., "CL-2026-8K3P2").
+ * @param {string} leadId Linked lead document ID.
+ */
+export async function appendLeadToClient(env, clientId, leadId) {
+  if (!clientId || !leadId) return;
+  const clientRef = doc(db, resolveClientsCollection(env), clientId);
+  await updateDoc(clientRef, {
+    leadIds: arrayUnion(leadId),
     updatedAt: serverTimestamp(),
   });
 }

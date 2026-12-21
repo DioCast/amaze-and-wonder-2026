@@ -273,9 +273,10 @@ export async function finalizeLeadConversion(env, lead, options = {}) {
   const leadRef = doc(db, leadsCollection, lead.id);
   const clientRef = doc(db, clientsCollection, resolvedClientId);
 
-  // 1. Append bookingId to the Client's lifetime bookingIds array
+  // 1. Append bookingId and source leadId to the Client's lifetime arrays
   batch.update(clientRef, {
     bookingIds: arrayUnion(options.bookingId),
+    leadIds: arrayUnion(lead.id),
     updatedAt: serverTimestamp(),
   });
 
