@@ -122,7 +122,17 @@ export default function LeadManager({ lead, env = 'test', onClose }) {
     const isClosedSelected = formState.status === 'Closed';
     const isDiscussionSelected = formState.status === 'Discussion';
     const showConvertAction = isDiscussionSelected && !isTerminalConverted;
-    const hasWorkingNotes = Boolean((formState.notes || '').trim());
+    const hasPersistedWorkingNotes = Boolean((baselineLead?.notes || '').trim());
+    const hasUnsavedChanges = Boolean(audit.finalAuditNote);
+    const isBusy = isSaving;
+    const isReadOnly = isBusy || isTerminalConverted;
+    const canSave = !isReadOnly && hasUnsavedChanges && audit.isClosingValid;
+    const canConvert =
+        showConvertAction &&
+        persistedStatus === 'Discussion' &&
+        hasPersistedWorkingNotes &&
+        !hasUnsavedChanges &&
+        !isReadOnly;
     const isSocialMedia = formState.leadSource === 'Social Media';
 
     const leadFullName =
@@ -141,7 +151,6 @@ export default function LeadManager({ lead, env = 'test', onClose }) {
             console.error('Failed to copy ID:', err);
         }
     };
-
 
     const newestFirstHistory = [...historyEntries].reverse();
     const latestLog = newestFirstHistory[0] || null;
@@ -205,7 +214,7 @@ export default function LeadManager({ lead, env = 'test', onClose }) {
     };
 
     const handleStartConversion = () => {
-        if (!showConvertAction || !hasWorkingNotes) return;
+        if (!canConvert) return;
         setShowConvertConfirm(true);
     };
 
@@ -215,7 +224,6 @@ export default function LeadManager({ lead, env = 'test', onClose }) {
         setIsConvertingView(true);
     };
 
-    // 1. Destructure clientId from the callback argument:
     const handleConversionSuccess = async ({ bookingId, clientId, formData: submittedForm }) => {
         const actorName = resolveActiveUserName(auth.currentUser);
         const leadAuditEntry = createAuditHistoryEntry({
@@ -225,10 +233,9 @@ export default function LeadManager({ lead, env = 'test', onClose }) {
             timestamp: new Date().toISOString(),
         });
 
-        // 2. Pass clientId into finalizeLeadConversion:
         const result = await finalizeLeadConversion(
             env,
-            { ...lead, ...formState },
+            baselineLead,
             {
                 bookingId,
                 clientId,
@@ -242,6 +249,12 @@ export default function LeadManager({ lead, env = 'test', onClose }) {
             },
         );
 
+        setPersistedLead((prev) => ({
+            ...(prev || baselineLead),
+            status: 'Converted',
+            clientId: result.clientId,
+            convertedBookingId: result.bookingId,
+        }));
         setFormState((prev) => ({ ...prev, status: 'Converted' }));
         setHistoryEntries((prev) => [...prev, leadAuditEntry]);
         setConversionResult(result);
@@ -252,17 +265,12 @@ export default function LeadManager({ lead, env = 'test', onClose }) {
         });
     };
 
-    const isBusy = isSaving;
-    const isReadOnly = isBusy || isTerminalConverted;
-    const canSave =
-        !isReadOnly && Boolean(audit.finalAuditNote) && audit.isClosingValid;
-
-    // In-place crimson swap when converting this lead into a booking
+    // In-place crimson swap when converting this lead into a booking (committed DB state only)
     if (isConvertingView) {
         return (
             <EventManualBookingIntake
                 env={env}
-                conversionLead={{ ...lead, ...formState }}
+                conversionLead={baselineLead}
                 onCancelConversion={() => setIsConvertingView(false)}
                 onConversionSuccess={handleConversionSuccess}
             />
@@ -300,7 +308,6 @@ export default function LeadManager({ lead, env = 'test', onClose }) {
                     <span>Manual Entry</span>
                 </button>
             </div>
-
 
             {/* Scrollable Middle Content */}
             <div className="lead-manager-scroll-body console-scroll">
@@ -514,7 +521,6 @@ export default function LeadManager({ lead, env = 'test', onClose }) {
                         />
                     </div>
 
-
                     {/* Latest Log Callout + Scrollable Older Correspondence History */}
                     <div className="lead-manager-panel">
                         <div className="lead-manager-history-header">
@@ -665,7 +671,6 @@ export default function LeadManager({ lead, env = 'test', onClose }) {
                     </div>
                 )}
 
-
                 {/* Conditional Closing Reason & Details (shown right in footer when Closed is selected) */}
                 {isClosedSelected && !isTerminalConverted && (
                     <div className="lead-manager-footer-closed">
@@ -718,19 +723,20 @@ export default function LeadManager({ lead, env = 'test', onClose }) {
                         <button
                             type="button"
                             onClick={handleStartConversion}
-                            disabled={isReadOnly || !hasWorkingNotes}
+                            disabled={!canConvert}
                             className="btn-console-action lead-manager-action-btn"
                             title={
-                                hasWorkingNotes
-                                    ? 'Convert this lead into a Client record and AI-parsed Booking'
-                                    : 'Add discussed event details to Working Notes before converting'
+                                hasUnsavedChanges
+                                    ? 'Save your changes before converting this lead to a booking'
+                                    : hasPersistedWorkingNotes
+                                        ? 'Convert this lead into a Client record and AI-parsed Booking'
+                                        : 'Save discussed event details in Working Notes before converting'
                             }
                         >
                             <ArrowRightCircle className="lead-btn-icon" />
                             <span>Convert to Booking</span>
                         </button>
                     )}
-
 
                     <button
                         type="submit"
@@ -743,7 +749,6 @@ export default function LeadManager({ lead, env = 'test', onClose }) {
                     </button>
                 </div>
             </div>
-
         </div>
     );
 }

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { Search } from 'lucide-react';
 import { subscribeToEvents } from '../../services/eventService';
 import { getTicketStatusPillClass } from '../../constants/bookingOptions';
 import {
@@ -7,7 +8,16 @@ import {
 } from '../../utils/bookingAudit';
 import { exportBookingsToCsv } from '../../utils/csvExport';
 
-const PAGE_SIZE = 8;
+const PAGE_SIZE = 5;
+
+const EVENT_FILTER_OPTIONS = [
+  { id: 'all', label: 'All' },
+  { id: 'New Inquiry', label: 'New Inquiry' },
+  { id: 'Contacted', label: 'Contacted' },
+  { id: 'published', label: 'Published' },
+  { id: 'ticketed', label: 'Ticketed' },
+  { id: 'Canceled', label: 'Canceled' },
+];
 
 export default function EventsPipeline({
   env = 'test',
@@ -15,6 +25,8 @@ export default function EventsPipeline({
   onSelectEvent,
 }) {
   const [events, setEvents] = useState([]);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [activeFilter, setActiveFilter] = useState('all');
   const [page, setPage] = useState(1);
 
   // Subscribe to the centralized Firestore listener (two-tier sort:
@@ -28,7 +40,62 @@ export default function EventsPipeline({
     return () => unsubscribe();
   }, [env]);
 
-  const totalPages = Math.max(1, Math.ceil(events.length / PAGE_SIZE));
+  // Reset to page 1 whenever search, filter, or environment changes
+  useEffect(() => {
+    setPage(1);
+  }, [searchTerm, activeFilter, env]);
+
+  const filteredEvents = useMemo(() => {
+    const query = searchTerm.trim().toLowerCase();
+
+    return events.filter((evt) => {
+      const status = evt.eventStatus || 'New Inquiry';
+
+      if (activeFilter === 'New Inquiry' && status !== 'New Inquiry' && status !== 'Pending') {
+        return false;
+      }
+      if (activeFilter === 'Contacted' && status !== 'Contacted') {
+        return false;
+      }
+      if (activeFilter === 'Canceled' && status !== 'Canceled') {
+        return false;
+      }
+      if (activeFilter === 'published' && !evt.isPublished) {
+        return false;
+      }
+      if (activeFilter === 'ticketed' && !resolveInitialIsTicketed(evt)) {
+        return false;
+      }
+
+      if (!query) return true;
+
+      const haystack = [
+        evt.id,
+        evt.clientId,
+        evt.leadId,
+        evt.firstName,
+        evt.lastName,
+        `${evt.firstName || ''} ${evt.lastName || ''}`,
+        evt.clientEmail,
+        evt.clientPhone,
+        evt.eventTitle,
+        evt.eventType,
+        evt.eventDate,
+        evt.eventVenueName,
+        evt.eventVenueAddress,
+        evt.eventStatus,
+        evt.leadSource,
+        evt.leadSourceDetails,
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+
+      return haystack.includes(query);
+    });
+  }, [events, searchTerm, activeFilter]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredEvents.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
 
   useEffect(() => {
@@ -39,22 +106,22 @@ export default function EventsPipeline({
 
   const paginatedEvents = useMemo(() => {
     const startIndex = (safePage - 1) * PAGE_SIZE;
-    return events.slice(startIndex, startIndex + PAGE_SIZE);
-  }, [events, safePage]);
+    return filteredEvents.slice(startIndex, startIndex + PAGE_SIZE);
+  }, [filteredEvents, safePage]);
 
   const pageNumbers = useMemo(
     () => Array.from({ length: totalPages }, (_, index) => index + 1),
     [totalPages],
   );
 
-  // Trigger a client-side CSV download from the live, sorted pipeline dataset
+  // Trigger a client-side CSV download from the active filtered pipeline dataset
   const handleExportCsv = () => {
-    if (events.length === 0) return;
-    exportBookingsToCsv(events);
+    if (filteredEvents.length === 0) return;
+    exportBookingsToCsv(filteredEvents);
   };
 
-  const rangeStart = events.length === 0 ? 0 : (safePage - 1) * PAGE_SIZE + 1;
-  const rangeEnd = Math.min(safePage * PAGE_SIZE, events.length);
+  const rangeStart = filteredEvents.length === 0 ? 0 : (safePage - 1) * PAGE_SIZE + 1;
+  const rangeEnd = Math.min(safePage * PAGE_SIZE, filteredEvents.length);
 
   return (
     <div className="bg-[#1a1a1a] border border-[#333] rounded-xl p-4 sm:p-5 text-white h-full min-h-0 flex flex-col">
@@ -64,30 +131,63 @@ export default function EventsPipeline({
             Events <span className="section-heading-accent">Pipeline</span>
           </h3>
           <p className="section-guide">
-            Click any booking to review details, update status, or manage public visibility.
+            Click any booking to review, update, publish details.
           </p>
         </div>
 
         <button
           type="button"
           onClick={handleExportCsv}
-          disabled={events.length === 0}
+          disabled={filteredEvents.length === 0}
           className="btn-console-action"
           title={
-            events.length === 0
+            filteredEvents.length === 0
               ? 'No bookings available to export'
-              : `Export ${events.length} booking records to CSV`
+              : `Export ${filteredEvents.length} booking records to CSV`
           }
         >
           Export CSV
         </button>
       </div>
 
+      {/* Search & Filter Controls */}
+      <div className="clients-directory-controls">
+        <div className="clients-search-wrap">
+          <Search className="clients-search-icon" />
+          <input
+            type="text"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            placeholder="Search by client, title, venue, date, or ID..."
+            className="intake-input clients-search-input"
+            aria-label="Search events"
+          />
+        </div>
+
+        <div className="clients-filter-row">
+          {EVENT_FILTER_OPTIONS.map((opt) => {
+            const isActive = activeFilter === opt.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setActiveFilter(opt.id)}
+                className={`clients-filter-btn ${isActive ? 'clients-filter-btn--active' : ''}`}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       {/* Scrollable row container inside the fixed-height left column */}
-      <div className="flex-1 min-h-0 overflow-y-auto border border-[#2d2d2d] rounded-lg bg-[#151515]">
+      <div className="flex-1 min-h-0 overflow-y-auto border border-[#2d2d2d] rounded-lg bg-[#151515] console-scroll">
         {paginatedEvents.length === 0 ? (
           <div className="py-8 px-4 text-center text-sm text-gray-400">
-            No bookings found in this environment.
+            {events.length === 0
+              ? 'No bookings found in this environment.'
+              : 'No bookings match your current search or filter.'}
           </div>
         ) : (
           paginatedEvents.map((evt) => {
@@ -161,7 +261,7 @@ export default function EventsPipeline({
       {/* Always-visible pagination bar so footer height never shifts when pages grow */}
       <div className="mt-4 pt-3 border-t border-[#2d2d2d] flex items-center justify-between gap-2 flex-wrap text-xs text-gray-400 flex-shrink-0">
         <span>
-          Showing {rangeStart}–{rangeEnd} of {events.length}
+          Showing {rangeStart}–{rangeEnd} of {filteredEvents.length}
         </span>
 
         <div className="flex items-center gap-1.5">

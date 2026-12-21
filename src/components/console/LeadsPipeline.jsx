@@ -1,9 +1,19 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { Search } from 'lucide-react';
 import { subscribeToLeads } from '../../services/leadService';
 import { getLeadStatusPillClass } from '../../constants/leadOptions';
 import { exportLeadsToCsv } from '../../utils/leadCsvExport';
 
-const PAGE_SIZE = 8;
+const PAGE_SIZE = 5;
+
+const LEAD_FILTER_OPTIONS = [
+    { id: 'all', label: 'All' },
+    { id: 'New Inquiry', label: 'New Inquiry' },
+    { id: 'Contacted', label: 'Contacted' },
+    { id: 'Discussion', label: 'Discussion' },
+    { id: 'Converted', label: 'Converted' },
+    { id: 'Closed', label: 'Closed' },
+];
 
 /**
  * Resolves the best 1-line summary for a lead row so AI-triaged inquiries
@@ -24,6 +34,8 @@ export default function LeadsPipeline({
     onSelectLead,
 }) {
     const [leads, setLeads] = useState([]);
+    const [searchTerm, setSearchTerm] = useState('');
+    const [activeFilter, setActiveFilter] = useState('all');
     const [page, setPage] = useState(1);
 
     useEffect(() => {
@@ -34,7 +46,48 @@ export default function LeadsPipeline({
         return () => unsubscribe();
     }, [env]);
 
-    const totalPages = Math.max(1, Math.ceil(leads.length / PAGE_SIZE));
+    // Reset to page 1 whenever search, filter, or environment changes
+    useEffect(() => {
+        setPage(1);
+    }, [searchTerm, activeFilter, env]);
+
+    const filteredLeads = useMemo(() => {
+        const query = searchTerm.trim().toLowerCase();
+
+        return leads.filter((lead) => {
+            const rawStatus = lead.status || 'New Inquiry';
+            const normalizedStatus = rawStatus === 'New' ? 'New Inquiry' : rawStatus;
+
+            if (activeFilter !== 'all' && normalizedStatus !== activeFilter) {
+                return false;
+            }
+
+            if (!query) return true;
+
+            const haystack = [
+                lead.leadId,
+                lead.id,
+                lead.firstName,
+                lead.lastName,
+                `${lead.firstName || ''} ${lead.lastName || ''}`,
+                lead.email,
+                lead.phone,
+                lead.phoneNormalized,
+                lead.leadSource,
+                lead.leadSourceDetails,
+                lead.aiTriageSummary,
+                lead.inquiryMessage,
+                lead.notes,
+            ]
+                .filter(Boolean)
+                .join(' ')
+                .toLowerCase();
+
+            return haystack.includes(query);
+        });
+    }, [leads, searchTerm, activeFilter]);
+
+    const totalPages = Math.max(1, Math.ceil(filteredLeads.length / PAGE_SIZE));
     const safePage = Math.min(page, totalPages);
 
     useEffect(() => {
@@ -45,8 +98,8 @@ export default function LeadsPipeline({
 
     const paginatedLeads = useMemo(() => {
         const startIndex = (safePage - 1) * PAGE_SIZE;
-        return leads.slice(startIndex, startIndex + PAGE_SIZE);
-    }, [leads, safePage]);
+        return filteredLeads.slice(startIndex, startIndex + PAGE_SIZE);
+    }, [filteredLeads, safePage]);
 
     const pageNumbers = useMemo(
         () => Array.from({ length: totalPages }, (_, index) => index + 1),
@@ -54,12 +107,12 @@ export default function LeadsPipeline({
     );
 
     const handleExportCsv = () => {
-        if (leads.length === 0) return;
-        exportLeadsToCsv(leads, env);
+        if (filteredLeads.length === 0) return;
+        exportLeadsToCsv(filteredLeads, env);
     };
 
-    const rangeStart = leads.length === 0 ? 0 : (safePage - 1) * PAGE_SIZE + 1;
-    const rangeEnd = Math.min(safePage * PAGE_SIZE, leads.length);
+    const rangeStart = filteredLeads.length === 0 ? 0 : (safePage - 1) * PAGE_SIZE + 1;
+    const rangeEnd = Math.min(safePage * PAGE_SIZE, filteredLeads.length);
 
     return (
         <div className="bg-[#1a1a1a] border border-[#333] rounded-xl p-4 sm:p-5 text-white h-full min-h-0 flex flex-col">
@@ -76,23 +129,56 @@ export default function LeadsPipeline({
                 <button
                     type="button"
                     onClick={handleExportCsv}
-                    disabled={leads.length === 0}
+                    disabled={filteredLeads.length === 0}
                     className="btn-console-action"
                     title={
-                        leads.length === 0
+                        filteredLeads.length === 0
                             ? 'No leads available to export'
-                            : `Export ${leads.length} lead records to CSV`
+                            : `Export ${filteredLeads.length} lead records to CSV`
                     }
                 >
                     Export CSV
                 </button>
             </div>
 
+            {/* Search & Status Filter Controls */}
+            <div className="clients-directory-controls">
+                <div className="clients-search-wrap">
+                    <Search className="clients-search-icon" />
+                    <input
+                        type="text"
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                        placeholder="Search by name, email, phone, Lead ID, or summary..."
+                        className="intake-input clients-search-input"
+                        aria-label="Search leads"
+                    />
+                </div>
+
+                <div className="clients-filter-row">
+                    {LEAD_FILTER_OPTIONS.map((opt) => {
+                        const isActive = activeFilter === opt.id;
+                        return (
+                            <button
+                                key={opt.id}
+                                type="button"
+                                onClick={() => setActiveFilter(opt.id)}
+                                className={`clients-filter-btn ${isActive ? 'clients-filter-btn--active' : ''}`}
+                            >
+                                {opt.label}
+                            </button>
+                        );
+                    })}
+                </div>
+            </div>
+
             {/* Scrollable row container inside the fixed-height left column */}
-            <div className="flex-1 min-h-0 overflow-y-auto border border-[#2d2d2d] rounded-lg bg-[#151515]">
+            <div className="flex-1 min-h-0 overflow-y-auto border border-[#2d2d2d] rounded-lg bg-[#151515] console-scroll">
                 {paginatedLeads.length === 0 ? (
                     <div className="py-8 px-4 text-center text-sm text-gray-400">
-                        No leads found in this environment.
+                        {leads.length === 0
+                            ? 'No leads found in this environment.'
+                            : 'No leads match your current search or filter.'}
                     </div>
                 ) : (
                     paginatedLeads.map((lead) => {
@@ -100,7 +186,7 @@ export default function LeadsPipeline({
                             [lead.firstName, lead.lastName].filter(Boolean).join(' ').trim() ||
                             'Unnamed Lead';
                         const contactLine = lead.email || lead.phone || 'No contact info';
-                        const status = lead.status || 'New';
+                        const status = lead.status || 'New Inquiry';
                         const summaryText = getLeadRowSummary(lead);
                         const isSelected = selectedLeadId === lead.id;
 
@@ -110,8 +196,8 @@ export default function LeadsPipeline({
                                 type="button"
                                 onClick={() => onSelectLead && onSelectLead(lead)}
                                 className={`w-full text-left px-4 py-3 border-b border-[#2d2d2d] transition-colors duration-150 block cursor-pointer ${isSelected
-                                        ? 'bg-[#2a2515] border-l-2 border-l-[#EAB308]'
-                                        : 'hover:bg-[#222222]'
+                                    ? 'bg-[#2a2515] border-l-2 border-l-[#EAB308]'
+                                    : 'hover:bg-[#222222]'
                                     }`}
                             >
                                 {/* Line 1: Name + Email/Phone on left, Status pill on right */}
@@ -143,7 +229,7 @@ export default function LeadsPipeline({
             {/* Always-visible pagination bar so footer height never shifts when pages grow */}
             <div className="mt-4 pt-3 border-t border-[#2d2d2d] flex items-center justify-between gap-2 flex-wrap text-xs text-gray-400 flex-shrink-0">
                 <span>
-                    Showing {rangeStart}–{rangeEnd} of {leads.length}
+                    Showing {rangeStart}–{rangeEnd} of {filteredLeads.length}
                 </span>
 
                 <div className="flex items-center gap-1.5">
@@ -164,8 +250,8 @@ export default function LeadsPipeline({
                                 type="button"
                                 onClick={() => setPage(num)}
                                 className={`px-2.5 py-1 rounded text-xs font-semibold border transition-colors cursor-pointer ${isCurrent
-                                        ? 'bg-[#EAB308] text-black border-[#EAB308]'
-                                        : 'bg-[#262626] text-gray-300 border-[#444] hover:border-[#EAB308] hover:text-[#EAB308]'
+                                    ? 'bg-[#EAB308] text-black border-[#EAB308]'
+                                    : 'bg-[#262626] text-gray-300 border-[#444] hover:border-[#EAB308] hover:text-[#EAB308]'
                                     }`}
                             >
                                 {num}

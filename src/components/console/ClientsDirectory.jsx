@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { subscribeToClients } from '../../services/clientService';
 
-const PAGE_SIZE = 8;
+const PAGE_SIZE = 5;
 
 const FILTER_OPTIONS = [
     { id: 'all', label: 'All' },
@@ -21,16 +21,16 @@ const FILTER_OPTIONS = [
 ];
 
 /**
- * Returns badge styling classes based on client status.
+ * Maps client status to shared global.css pill modifiers.
  */
-function getStatusBadgeClasses(status) {
+function getStatusPillClass(status) {
     switch (status) {
         case 'VIP':
-            return 'bg-amber-500/15 text-[#EAB308] border-[#EAB308]/40';
+            return 'client-status-pill client-status-pill--vip';
         case 'Do Not Book':
-            return 'bg-red-500/15 text-red-300 border-red-500/40';
+            return 'client-status-pill client-status-pill--dnb';
         default:
-            return 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30';
+            return 'client-status-pill client-status-pill--active';
     }
 }
 
@@ -134,8 +134,8 @@ export default function ClientsDirectory({
             {/* Header */}
             <div className="clients-directory-header">
                 <div>
-                    <h3 className="forum text-xl font-bold text-white flex items-center gap-2">
-                        <Users className="w-5 h-5 text-[#EAB308]" />
+                    <h3 className="forum clients-directory-title">
+                        <Users className="clients-directory-title-icon" />
                         <span>
                             Clients <span className="section-heading-accent">Directory</span>
                         </span>
@@ -145,7 +145,7 @@ export default function ClientsDirectory({
                     </p>
                 </div>
 
-                <span className="px-2.5 py-1 text-xs font-semibold rounded bg-[#262626] text-gray-300 border border-[#444]">
+                <span className="clients-count-badge">
                     {filteredClients.length} {filteredClients.length === 1 ? 'Client' : 'Clients'}
                 </span>
             </div>
@@ -183,7 +183,7 @@ export default function ClientsDirectory({
 
             {/* Error State */}
             {errorMsg && (
-                <div className="intake-alert intake-alert--error mb-4 flex-shrink-0" role="alert">
+                <div className="intake-alert intake-alert--error" role="alert">
                     <AlertCircle className="lead-alert-icon" />
                     <span>{errorMsg}</span>
                 </div>
@@ -192,99 +192,88 @@ export default function ClientsDirectory({
             {/* Scrollable Client Rows */}
             <div className="clients-list-scroll console-scroll">
                 {loading ? (
-                    <p className="text-sm text-gray-400 py-8 text-center">Loading clients...</p>
+                    <p className="clients-empty-state">Loading clients...</p>
                 ) : paginatedClients.length === 0 ? (
-                    <div className="px-4 py-8 text-center text-xs text-gray-400">
+                    <div className="clients-empty-state">
                         {clients.length === 0
                             ? 'No clients in this environment yet. Add one on the right or convert a lead.'
                             : 'No clients match your current search or filter.'}
                     </div>
                 ) : (
-                    <div className="divide-y divide-[#2d2d2d]">
-                        {paginatedClients.map((client) => {
-                            const fullName =
-                                [client.firstName, client.lastName].filter(Boolean).join(' ') || 'Unnamed Client';
-                            const status = client.status || 'Active';
-                            const bookingCount = Array.isArray(client.bookingIds) ? client.bookingIds.length : 0;
-                            const leadCount = Array.isArray(client.leadIds) ? client.leadIds.length : 0;
-                            const isSelected = selectedClientId === client.id;
+                    paginatedClients.map((client) => {
+                        const fullName =
+                            [client.firstName, client.lastName].filter(Boolean).join(' ') || 'Unnamed Client';
+                        const status = client.status || 'Active';
+                        const bookingCount = Array.isArray(client.bookingIds) ? client.bookingIds.length : 0;
+                        const leadCount = Array.isArray(client.leadIds) ? client.leadIds.length : 0;
+                        const isSelected = selectedClientId === client.id;
 
-                            return (
-                                <button
-                                    key={client.id}
-                                    type="button"
-                                    onClick={() => typeof onSelectClient === 'function' && onSelectClient(client)}
-                                    className={`w-full text-left px-3.5 py-3 transition-colors cursor-pointer block ${isSelected
-                                            ? 'bg-[#2a2515] border-l-2 border-l-[#EAB308]'
-                                            : 'hover:bg-[#1f1f1f]'
-                                        }`}
-                                >
-                                    <div className="flex items-start justify-between gap-2 mb-1">
-                                        <div className="min-w-0">
-                                            <div className="flex items-center gap-2 flex-wrap">
-                                                <span className="text-sm font-semibold text-white truncate">
-                                                    {fullName}
-                                                </span>
-                                                <span
-                                                    className={`px-2 py-0.5 text-[11px] font-semibold rounded border ${getStatusBadgeClasses(
-                                                        status,
-                                                    )}`}
-                                                >
-                                                    {status}
-                                                </span>
-                                            </div>
-
-                                            {client.organization && (
-                                                <div className="flex items-center gap-1.5 text-xs text-gray-400 mt-0.5 truncate">
-                                                    <Building2 className="w-3.5 h-3.5 text-gray-500 shrink-0" />
-                                                    <span className="truncate">{client.organization}</span>
-                                                </div>
-                                            )}
+                        return (
+                            <button
+                                key={client.id}
+                                type="button"
+                                onClick={() => typeof onSelectClient === 'function' && onSelectClient(client)}
+                                className={`clients-row ${isSelected ? 'clients-row--selected' : ''}`}
+                            >
+                                <div className="clients-row-top">
+                                    <div className="clients-row-identity">
+                                        <div className="clients-row-name-wrap">
+                                            <span className="clients-row-name">{fullName}</span>
+                                            <span className={getStatusPillClass(status)}>
+                                                {status}
+                                            </span>
                                         </div>
 
-                                        <span className="text-[11px] font-mono text-gray-400 bg-[#222] border border-[#333] px-2 py-0.5 rounded shrink-0">
-                                            {client.clientId || client.id}
+                                        {client.organization && (
+                                            <div className="clients-row-org">
+                                                <Building2 className="clients-row-icon clients-row-icon--org" />
+                                                <span>{client.organization}</span>
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    <span className="clients-row-id">
+                                        {client.clientId || client.id}
+                                    </span>
+                                </div>
+
+                                {/* Contact & Counts */}
+                                <div className="clients-row-bottom">
+                                    <div className="clients-row-contacts">
+                                        {client.email && (
+                                            <span className="clients-row-contact-item">
+                                                <Mail className="clients-row-icon" />
+                                                <span className="clients-row-contact-email">{client.email}</span>
+                                            </span>
+                                        )}
+                                        {client.phone && (
+                                            <span className="clients-row-contact-item">
+                                                <Phone className="clients-row-icon" />
+                                                <span>{client.phone}</span>
+                                            </span>
+                                        )}
+                                    </div>
+
+                                    <div className="clients-row-counts">
+                                        <span
+                                            className="clients-count-chip clients-count-chip--bookings"
+                                            title="Lifetime Bookings"
+                                        >
+                                            <CalendarCheck2 className="clients-count-chip-icon" />
+                                            <span>{bookingCount}</span>
+                                        </span>
+                                        <span
+                                            className="clients-count-chip"
+                                            title="Linked Leads"
+                                        >
+                                            <Sparkles className="clients-count-chip-icon" />
+                                            <span>{leadCount}</span>
                                         </span>
                                     </div>
-
-                                    {/* Contact & Counts */}
-                                    <div className="flex flex-wrap items-center justify-between gap-2 mt-2 text-xs text-gray-400">
-                                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 min-w-0">
-                                            {client.email && (
-                                                <span className="inline-flex items-center gap-1 truncate max-w-[220px]">
-                                                    <Mail className="w-3 h-3 text-gray-500 shrink-0" />
-                                                    <span className="truncate">{client.email}</span>
-                                                </span>
-                                            )}
-                                            {client.phone && (
-                                                <span className="inline-flex items-center gap-1 shrink-0">
-                                                    <Phone className="w-3 h-3 text-gray-500 shrink-0" />
-                                                    <span>{client.phone}</span>
-                                                </span>
-                                            )}
-                                        </div>
-
-                                        <div className="flex items-center gap-2 shrink-0">
-                                            <span
-                                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#262626] border border-[#383838] text-[11px] text-amber-300 font-medium"
-                                                title="Lifetime Bookings"
-                                            >
-                                                <CalendarCheck2 className="w-3 h-3" />
-                                                <span>{bookingCount}</span>
-                                            </span>
-                                            <span
-                                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#262626] border border-[#383838] text-[11px] text-gray-300 font-medium"
-                                                title="Linked Leads"
-                                            >
-                                                <Sparkles className="w-3 h-3 text-gray-400" />
-                                                <span>{leadCount}</span>
-                                            </span>
-                                        </div>
-                                    </div>
-                                </button>
-                            );
-                        })}
-                    </div>
+                                </div>
+                            </button>
+                        );
+                    })
                 )}
             </div>
 

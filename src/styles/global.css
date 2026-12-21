@@ -1905,3 +1905,190 @@ select.drawer-input {
     min-height: 0;
   }
 }
+
+/* Clients Directory — Header, Rows, and Metadata Chips */
+.clients-directory-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.clients-directory-title-icon {
+  width: 1.25rem;
+  height: 1.25rem;
+  color: #eab308;
+  flex-shrink: 0;
+}
+
+.clients-count-badge {
+  padding: 0.25rem 0.625rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  border-radius: 0.25rem;
+  background-color: #262626;
+  color: #d1d5db;
+  border: 1px solid #444;
+  white-space: nowrap;
+}
+
+.clients-empty-state {
+  padding: 2rem 1rem;
+  text-align: center;
+  font-size: 0.875rem;
+  color: #9ca3af;
+}
+
+.clients-row {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 0.75rem 0.875rem;
+  border: none;
+  border-bottom: 1px solid #2d2d2d;
+  background: transparent;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+
+.clients-row:hover {
+  background-color: #1f1f1f;
+}
+
+.clients-row--selected {
+  background-color: #2a2515;
+  border-left: 2px solid #eab308;
+}
+
+.clients-row--selected:hover {
+  background-color: #2a2515;
+}
+
+.clients-row-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.25rem;
+}
+
+.clients-row-identity {
+  min-width: 0;
+}
+
+.clients-row-name-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.clients-row-name {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #ffffff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.clients-row-org {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.75rem;
+  color: #9ca3af;
+  margin-top: 0.125rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.clients-row-id {
+  font-size: 0.6875rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  color: #9ca3af;
+  background-color: #222;
+  border: 1px solid #333;
+  padding: 0.125rem 0.5rem;
+  border-radius: 0.25rem;
+  flex-shrink: 0;
+}
+
+.clients-row-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  font-size: 0.75rem;
+  color: #9ca3af;
+}
+
+.clients-row-contacts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  min-width: 0;
+}
+
+.clients-row-contact-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.clients-row-contact-email {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.clients-row-icon {
+  width: 0.75rem;
+  height: 0.75rem;
+  color: #6b7280;
+  flex-shrink: 0;
+}
+
+.clients-row-icon--org {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+.clients-row-counts {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.clients-count-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.125rem 0.5rem;
+  border-radius: 0.25rem;
+  background-color: #262626;
+  border: 1px solid #383838;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  color: #d1d5db;
+}
+
+.clients-count-chip--bookings {
+  color: #fcd34d;
+}
+
+.clients-count-chip-icon {
+  width: 0.75rem;
+  height: 0.75rem;
+  flex-shrink: 0;
+}
+
