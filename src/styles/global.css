@@ -1315,7 +1315,7 @@ input[type="time"]::-webkit-calendar-picker-indicator {
 
 .console-mobile-drawer {
   position: fixed;
-  top: 72px; /* Clears the mobile fixed navbar */
+  top: 101px; /* Clears the 2-row mobile fixed navbar */
   left: 0;
   right: 0;
   z-index: 48;
@@ -1366,6 +1366,67 @@ input[type="time"]::-webkit-calendar-picker-indicator {
   .console-rail-toggle,
   .console-rail-toggle-icon {
     transition: none;
+  }
+}
+
+/* --- Responsive Console Navbar (Logo spans 2 rows on mobile, single row >= 640px) --- */
+.console-nav-inner {
+  width: 100%;
+  max-width: 90rem;
+  margin: 0 auto;
+  padding: 0 1.25rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.console-nav-content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.console-nav-logo {
+  height: 76px;
+  min-height: 76px;
+  width: auto;
+  flex-shrink: 0;
+}
+
+.console-nav-title {
+  font-size: clamp(0.875rem, 5.4vw, 1.25rem);
+  white-space: nowrap;
+  line-height: 1.2;
+}
+
+.console-nav-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.console-nav-actions .console-sandbox-badge {
+  margin-right: auto;
+}
+
+@media (min-width: 800px) {
+  .console-nav-content {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+    .console-nav-actions .console-sandbox-badge {
+    margin-right: 0;
+  }
+
+  .console-mobile-drawer {
+    top: 85px; /* Clears the single-row navbar between 800px and 1023px */
   }
 }
 

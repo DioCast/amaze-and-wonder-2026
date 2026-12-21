@@ -204,46 +204,47 @@ export default function ManagementConsole({ env = 'test' }) {
             )}
 
             {/* Dynamic Header */}
+            {/* Dynamic Header */}
             <nav className="fixed top-0 w-full z-50 bg-black/95 py-3 border-b border-[#333]">
-                <div className="w-full max-w-[90rem] mx-auto px-4 sm:px-6 flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-3 sm:gap-4 min-w-0">
-                        <img
-                            src="/images/logo.png"
-                            alt="Amaze & Wonder"
-                            className="h-11 sm:h-[60px] w-auto shrink-0"
-                        />
-                        <span className="forum text-[#EAB308] text-base sm:text-xl font-bold leading-tight">
+                <div className="console-nav-inner">
+                    <img
+                        src="/images/logo.png"
+                        alt="Amaze & Wonder"
+                        className="console-nav-logo"
+                    />
+
+                    <div className="console-nav-content">
+                        <span className="console-nav-title forum text-[#EAB308] font-bold">
                             {user ? 'Amaze & Wonder — Management Console' : 'Amaze & Wonder — Admin Login'}
                         </span>
+
+                        {user && (
+                            <div className="console-nav-actions">
+                                {env === 'test' && (
+                                    <span className="console-sandbox-badge">
+                                        Sandbox (Test)
+                                    </span>
+                                )}
+
+                                <button
+                                    onClick={handleSignOut}
+                                    className="console-signout-btn"
+                                >
+                                    Sign Out
+                                </button>
+
+                                <button
+                                    type="button"
+                                    onClick={() => setMobileNavOpen((prev) => !prev)}
+                                    className="console-mobile-menu-btn"
+                                    aria-label={mobileNavOpen ? 'Close navigation menu' : 'Open navigation menu'}
+                                    aria-expanded={mobileNavOpen}
+                                >
+                                    {mobileNavOpen ? <X size={18} /> : <Menu size={18} />}
+                                </button>
+                            </div>
+                        )}
                     </div>
-
-
-                    {user && (
-                        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-                            {env === 'test' && (
-                                <span className="console-sandbox-badge">
-                                    Sandbox (Test)
-                                </span>
-                            )}
-
-                            <button
-                                onClick={handleSignOut}
-                                className="console-signout-btn"
-                            >
-                                Sign Out
-                            </button>
-
-                            <button
-                                type="button"
-                                onClick={() => setMobileNavOpen((prev) => !prev)}
-                                className="console-mobile-menu-btn"
-                                aria-label={mobileNavOpen ? 'Close navigation menu' : 'Open navigation menu'}
-                                aria-expanded={mobileNavOpen}
-                            >
-                                {mobileNavOpen ? <X size={18} /> : <Menu size={18} />}
-                            </button>
-                        </div>
-                    )}
                 </div>
             </nav>
 
