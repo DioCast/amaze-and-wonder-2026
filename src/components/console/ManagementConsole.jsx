@@ -3,9 +3,8 @@ import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { ArrowUp } from 'lucide-react';
 import { auth } from '../../firebaseClient';
 import AdminLogin from './AdminLogin';
-import MainContactForm from '../main/MainContactForm';
+import SitePreviews from './SitePreviews';
 import EventManagement from './EventManagement';
-import EventsGrid from '../shared/EventsGrid';
 import LeadManagement from './LeadManagement';
 import ClientManagement from './ClientManagement';
 import NotificationSettings from './NotificationSettings';
@@ -181,19 +180,6 @@ export default function ManagementConsole({ env = 'test' }) {
             <main className="flex-1 pt-[110px]">
                 {user ? (
                     <div className="max-w-7xl mx-auto px-6 pb-16 flex flex-col gap-8">
-                        {/* Staged public Contact Form for side-by-side testing before swapping into MainSite */}
-                        <div className="console-section-card">
-                            <div className="mb-6 pb-3 border-b border-[#333] flex flex-wrap items-center justify-between gap-2">
-                                <span className="text-xs font-bold uppercase tracking-wider text-[#EAB308]">
-                                    Staging Preview — Public Website Contact Form
-                                </span>
-                                <span className="text-xs text-gray-400">
-                                    Routes with env: test & intakeChannel: contact_form
-                                </span>
-                            </div>
-                            <MainContactForm env={env} />
-                        </div>
-
                         <div className="console-section-card">
                             <EventManagement env={env} />
                         </div>
@@ -209,14 +195,10 @@ export default function ManagementConsole({ env = 'test' }) {
                             />
                         </div>
 
-
-                        <div className="console-section-card">
-                            <EventsGrid variant="upcoming" env={env} />
+                        <div className="console-section-card console-section-card--preview">
+                            <SitePreviews env={env} />
                         </div>
 
-                        <div className="console-section-card">
-                            <EventsGrid variant="past" env={env} />
-                        </div>
 
                         <div className="console-section-card">
                             <NotificationSettings
@@ -224,8 +206,8 @@ export default function ManagementConsole({ env = 'test' }) {
                                 currentUserEmail={user?.email || ''}
                             />
                         </div>
-
                     </div>
+
                 ) : (
                     <AdminLogin />
                 )}
