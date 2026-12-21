@@ -1,6 +1,16 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
-import { ArrowUp } from 'lucide-react';
+import {
+    ArrowUp,
+    CalendarDays,
+    MessageSquare,
+    Users,
+    Eye,
+    Settings,
+    ChevronLeft,
+    Menu,
+    X,
+} from 'lucide-react';
 import { auth } from '../../firebaseClient';
 import AdminLogin from './AdminLogin';
 import SitePreviews from './SitePreviews';
@@ -13,6 +23,14 @@ import SettingsManagement from './SettingsManagement';
 const WARNING_DELAY_MS = 9 * 60 * 1000; // 9 minutes of inactivity
 const LOGOUT_DELAY_MS = 1 * 60 * 1000; // 60-second grace window after warning
 const BACK_TO_TOP_THRESHOLD_PX = 300;
+const RAIL_COLLAPSED_STORAGE_KEY = 'aw_console_rail_collapsed';
+const NAV_ITEMS = [
+    { id: 'events', label: 'Events', icon: CalendarDays },
+    { id: 'leads', label: 'Leads', icon: MessageSquare },
+    { id: 'clients', label: 'Clients', icon: Users },
+    { id: 'previews', label: 'Site Previews', icon: Eye, dividerBefore: true },
+    { id: 'settings', label: 'Settings', icon: Settings },
+];
 
 /**
  * Authenticated Event Management Console shell.
@@ -24,6 +42,50 @@ export default function ManagementConsole({ env = 'test' }) {
     const [loading, setLoading] = useState(true);
     const [showIdleWarning, setShowIdleWarning] = useState(false);
     const [showBackToTop, setShowBackToTop] = useState(false);
+    const [activeSection, setActiveSection] = useState('events');
+    const [mobileNavOpen, setMobileNavOpen] = useState(false);
+    const [mobileNavRendered, setMobileNavRendered] = useState(false);
+    const [mobileNavVisible, setMobileNavVisible] = useState(false);
+
+    useEffect(() => {
+        if (mobileNavOpen) {
+            setMobileNavRendered(true);
+            let frame2;
+            const frame1 = requestAnimationFrame(() => {
+                frame2 = requestAnimationFrame(() => setMobileNavVisible(true));
+            });
+            return () => {
+                cancelAnimationFrame(frame1);
+                cancelAnimationFrame(frame2);
+            };
+        }
+        setMobileNavVisible(false);
+        const timer = setTimeout(() => setMobileNavRendered(false), 560);
+        return () => clearTimeout(timer);
+    }, [mobileNavOpen]);
+
+
+    const [railCollapsed, setRailCollapsed] = useState(() => {
+        try {
+            return window.localStorage.getItem(RAIL_COLLAPSED_STORAGE_KEY) === 'true';
+        } catch {
+            return false;
+        }
+    });
+
+    useEffect(() => {
+        try {
+            window.localStorage.setItem(RAIL_COLLAPSED_STORAGE_KEY, String(railCollapsed));
+        } catch {
+            // Ignore storage quota / private mode errors
+        }
+    }, [railCollapsed]);
+
+    const handleSelectSection = (sectionId) => {
+        setActiveSection(sectionId);
+        setMobileNavOpen(false);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
 
     // Store timer IDs in refs so "Stay Logged In" can cancel an active logout
     // countdown immediately without waiting for another DOM activity event.
@@ -143,7 +205,7 @@ export default function ManagementConsole({ env = 'test' }) {
 
             {/* Dynamic Header */}
             <nav className="fixed top-0 w-full z-50 bg-black/95 py-3 border-b border-[#333]">
-                <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between gap-3">
+                <div className="w-full max-w-[90rem] mx-auto px-4 sm:px-6 flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3 sm:gap-4 min-w-0">
                         <img
                             src="/images/logo.png"
@@ -151,9 +213,10 @@ export default function ManagementConsole({ env = 'test' }) {
                             className="h-11 sm:h-[60px] w-auto shrink-0"
                         />
                         <span className="forum text-[#EAB308] text-base sm:text-xl font-bold leading-tight">
-                            {user ? 'Amaze & Wonder — Event Management Console' : 'Amaze & Wonder — Admin Login'}
+                            {user ? 'Amaze & Wonder — Management Console' : 'Amaze & Wonder — Admin Login'}
                         </span>
                     </div>
+
 
                     {user && (
                         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
@@ -170,6 +233,15 @@ export default function ManagementConsole({ env = 'test' }) {
                                 Sign Out
                             </button>
 
+                            <button
+                                type="button"
+                                onClick={() => setMobileNavOpen((prev) => !prev)}
+                                className="console-mobile-menu-btn"
+                                aria-label={mobileNavOpen ? 'Close navigation menu' : 'Open navigation menu'}
+                                aria-expanded={mobileNavOpen}
+                            >
+                                {mobileNavOpen ? <X size={18} /> : <Menu size={18} />}
+                            </button>
                         </div>
                     )}
                 </div>
@@ -179,35 +251,133 @@ export default function ManagementConsole({ env = 'test' }) {
             {/* Authenticated Console Modules vs. Admin Login */}
             <main className="flex-1 pt-[110px]">
                 {user ? (
-                    <div className="max-w-7xl mx-auto px-6 pb-16 flex flex-col gap-8">
+                    <>
+                        {mobileNavRendered && (
+                            <>
+                                <div
+                                    className={`console-mobile-backdrop ${mobileNavVisible ? 'console-mobile-backdrop--open' : ''}`}
+                                    onClick={() => setMobileNavOpen(false)}
+                                    aria-hidden="true"
+                                />
+                                <nav
+                                    className={`console-mobile-drawer ${mobileNavVisible ? 'console-mobile-drawer--open' : ''}`}
+                                    aria-label="Mobile console navigation"
+                                >
 
-                        <div className="console-section-card console-section-card--preview">
-                            <SitePreviews env={env} />
+                                    {NAV_ITEMS.map((item) => {
+                                        const Icon = item.icon;
+                                        const isActive = activeSection === item.id;
+                                        return (
+                                            <React.Fragment key={item.id}>
+                                                {item.dividerBefore && (
+                                                    <div
+                                                        className="console-mobile-drawer-divider"
+                                                        aria-hidden="true"
+                                                    />
+                                                )}
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleSelectSection(item.id)}
+                                                    aria-current={isActive ? 'page' : undefined}
+                                                    className={`console-rail-item ${isActive ? 'console-rail-item--active' : ''}`}
+                                                >
+                                                    <Icon className="console-rail-icon" />
+                                                    <span>{item.label}</span>
+                                                </button>
+                                            </React.Fragment>
+                                        );
+                                    })}
+                                </nav>
+                            </>
+                        )}
+
+                        <div
+                            className={`console-shell ${railCollapsed ? 'console-shell--collapsed' : ''}`}
+                        >
+                            {/* Left Navigation Rail (Desktop Sticky Sidebar) */}
+                            <aside className="console-rail" aria-label="Console navigation">
+                                <nav className="console-rail-list">
+                                    {NAV_ITEMS.map((item) => {
+                                        const Icon = item.icon;
+                                        const isActive = activeSection === item.id;
+                                        return (
+                                            <React.Fragment key={item.id}>
+                                                {item.dividerBefore && (
+                                                    <div className="console-rail-divider" aria-hidden="true" />
+                                                )}
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleSelectSection(item.id)}
+                                                    aria-current={isActive ? 'page' : undefined}
+                                                    className={`console-rail-item ${isActive ? 'console-rail-item--active' : ''}`}
+                                                >
+                                                    <Icon className="console-rail-icon" />
+                                                    <span className="console-rail-label">{item.label}</span>
+                                                    <span className="console-rail-tooltip" role="tooltip">
+                                                        {item.label}
+                                                    </span>
+                                                </button>
+                                            </React.Fragment>
+                                        );
+                                    })}
+                                </nav>
+
+                                <button
+                                    type="button"
+                                    onClick={() => setRailCollapsed((prev) => !prev)}
+                                    className="console-rail-toggle"
+                                    aria-expanded={!railCollapsed}
+                                    aria-label={railCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                                >
+                                    <ChevronLeft className="console-rail-icon console-rail-toggle-icon" />
+                                    <span className="console-rail-tooltip" role="tooltip">
+                                        {railCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                                    </span>
+                                </button>
+
+                            </aside>
+
+                            {/* Active Module Stage (div avoids public-site section button rules) */}
+                            <div className="console-stage">
+                                {activeSection === 'events' && (
+                                    <div className="console-section-card">
+                                        <EventManagement env={env} />
+                                    </div>
+                                )}
+
+                                {activeSection === 'leads' && (
+                                    <div className="console-section-card">
+                                        <LeadManagement env={env} />
+                                    </div>
+                                )}
+
+                                {activeSection === 'clients' && (
+                                    <div className="console-section-card">
+                                        <ClientManagement
+                                            env={env}
+                                            currentUserEmail={user?.email || ''}
+                                        />
+                                    </div>
+                                )}
+
+                                {activeSection === 'previews' && (
+                                    <div className="console-section-card console-section-card--preview">
+                                        <SitePreviews env={env} />
+                                    </div>
+                                )}
+
+                                {activeSection === 'settings' && (
+                                    <div className="console-section-card console-section-card--settings">
+                                        <SettingsManagement
+                                            env={env}
+                                            currentUserEmail={user?.email || ''}
+                                        />
+                                    </div>
+                                )}
+
+                            </div>
                         </div>
-
-                        <div className="console-section-card">
-                            <EventManagement env={env} />
-                        </div>
-
-                        <div className="console-section-card">
-                            <LeadManagement env={env} />
-                        </div>
-
-                        <div className="console-section-card">
-                            <ClientManagement
-                                env={env}
-                                currentUserEmail={user?.email || ''}
-                            />
-                        </div>
-
-                        <div className="console-section-card">
-                            <SettingsManagement
-                                env={env}
-                                currentUserEmail={user?.email || ''}
-                            />
-                        </div>
-                    </div>
-
+                    </>
                 ) : (
                     <AdminLogin />
                 )}

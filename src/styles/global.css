@@ -991,9 +991,10 @@ input[type="time"]::-webkit-calendar-picker-indicator {
 
 /* ==========================================================================
    [07] MANAGEMENT CONSOLE — SHELL & HEADER CONTROLS
-   Used by: ManagementConsole.jsx
+   Used by: ManagementConsole.jsx, SitePreviews.jsx, SettingsManagement.jsx
    ========================================================================== */
 
+/* --- Outer Section Cards & Inverted Surfaces --- */
 .console-section-card {
   background-color: rgba(45, 45, 45, 0.9);
   border: 1px solid #444;
@@ -1002,10 +1003,33 @@ input[type="time"]::-webkit-calendar-picker-indicator {
   box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
 }
 
-/* Darker inverted card surface for public-facing Site Previews */
-.console-section-card--preview {
+@media (max-width: 768px) {
+  .console-section-card {
+    padding: 1.25rem;
+  }
+}
+
+/* Darker inverted outer shells for Site Previews & Settings Management */
+.console-section-card--preview,
+.console-section-card--settings {
   background-color: #141414;
   border-color: #333;
+}
+
+/* Lighter-gray inner stage cards so modules pop against the #141414 shell */
+.preview-stage-card,
+.settings-stage-card {
+  background-color: #262626;
+  border: 1px solid #3a3a3a;
+  border-radius: 0.75rem;
+  padding: 1.5rem;
+}
+
+@media (max-width: 768px) {
+  .preview-stage-card,
+  .settings-stage-card {
+    padding: 1.25rem;
+  }
 }
 
 /* Low-profile staging toolbar (replaces big H2 so public headings stay dominant) */
@@ -1040,28 +1064,312 @@ input[type="time"]::-webkit-calendar-picker-indicator {
   color: #6b7280;
 }
 
-/* Lighter-gray inner stage card so public previews pop against the #141414 shell */
-.preview-stage-card {
+/* --- Left-Rail App Shell (Desktop Sidebar + Active Stage) --- */
+.console-shell {
+  width: 100%;
+  max-width: 90rem; /* 1440px gives 2-column CRM workspaces breathing room next to the rail */
+  margin: 0 auto;
+  padding: 0 1rem 4rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+
+@media (min-width: 640px) {
+  .console-shell {
+    padding: 0 1.5rem 4rem;
+  }
+}
+
+@media (min-width: 1024px) {
+    .console-shell {
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: 1.5rem;
+    transition: grid-template-columns 380ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+
+  .console-shell--collapsed {
+    grid-template-columns: 68px minmax(0, 1fr);
+  }
+}
+
+.console-stage {
+  min-width: 0;
+}
+
+/* Desktop rail container (hidden below 1024px; sticky sidebar at >= 1024px) */
+.console-rail {
+  display: none;
+}
+
+.console-rail-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.console-rail-item {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  width: 100%;
+  height: 2.5rem;
+  padding: 0.625rem 0.875rem;
+  border-radius: 0.5rem;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #9ca3af;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease;
+}
+
+.console-rail-item:hover {
+  color: #ffffff;
+  background-color: #242424;
+}
+
+.console-rail-item--active {
+  color: #eab308;
+  background-color: rgba(234, 179, 8, 0.12);
+  border-color: rgba(234, 179, 8, 0.45);
+}
+
+.console-rail-item--active:hover {
+  color: #eab308;
+  background-color: rgba(234, 179, 8, 0.16);
+}
+
+.console-rail-icon {
+  width: 1.05rem;
+  height: 1.05rem;
+  flex-shrink: 0;
+}
+
+.console-rail-divider {
+  display: block;
+  height: 1px;
+  background-color: #2d2d2d;
+  margin: 0.375rem 0.25rem;
+}
+
+.console-rail-tooltip,
+.console-rail-toggle {
+  display: none;
+}
+
+/* --- Desktop Rail, Collapsed Icon Mode, Tooltips & Corner Gold Toggle (>= 1024px) --- */
+@media (min-width: 1024px) {
+  .console-rail {
+    display: block;
+    position: sticky; /* Also anchors the absolute-positioned corner toggle */
+    top: 110px;
+    background-color: #181818;
+    border: 1px solid #333;
+    border-radius: 0.75rem;
+    padding: 0.75rem;
+  }
+
+  .console-rail-list {
+    padding-bottom: 3rem; /* Clearance above the corner collapse button */
+  }
+
+  .console-shell--collapsed .console-rail {
+    padding: 0.75rem 0.5rem;
+  }
+
+  .console-shell--collapsed .console-rail-item {
+    justify-content: center;
+    padding: 0.625rem;
+  }
+
+  .console-shell--collapsed .console-rail-label {
+    display: none;
+  }
+
+  /* Outlined gold circle collapse/expand button */
+  .console-rail-toggle {
+    position: absolute;
+    right: 0.625rem;
+    bottom: 0.625rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 0;
+    border-radius: 9999px;
+    border: 1px solid rgba(234, 179, 8, 0.55);
+    background-color: #181818;
+    color: #eab308;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+    cursor: pointer;
+    transition:
+      color 180ms ease,
+      border-color 180ms ease,
+      background-color 180ms ease,
+      transform 260ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .console-rail-toggle:hover,
+  .console-rail-toggle:focus-visible {
+    color: #fef08a;
+    border-color: #eab308;
+    background-color: rgba(234, 179, 8, 0.14);
+    transform: translateY(-1px);
+  }
+
+  .console-rail-toggle-icon {
+    transition: transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .console-shell--collapsed .console-rail-toggle {
+    right: 50%;
+    transform: translateX(50%);
+  }
+
+  .console-shell--collapsed .console-rail-toggle:hover,
+  .console-shell--collapsed .console-rail-toggle:focus-visible {
+    transform: translateX(50%) translateY(-1px);
+  }
+
+  .console-shell--collapsed .console-rail-toggle-icon {
+    transform: rotate(180deg);
+  }
+
+  /* Custom floating tooltips (shown on collapsed nav items + corner toggle) */
+  .console-shell--collapsed .console-rail-tooltip,
+  .console-rail-toggle .console-rail-tooltip {
+    display: block;
+    position: absolute;
+    left: calc(100% + 0.75rem);
+    top: 50%;
+    transform: translateY(-50%) translateX(-4px);
+    padding: 0.375rem 0.65rem;
+    border-radius: 0.375rem;
+    background-color: #111111;
+    border: 1px solid #3a3a3a;
+    color: #f9fafb;
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 60;
+    transition: opacity 150ms ease, transform 150ms ease;
+  }
+
+  .console-shell--collapsed .console-rail-item:hover .console-rail-tooltip,
+  .console-shell--collapsed .console-rail-item:focus-visible .console-rail-tooltip,
+  .console-rail-toggle:hover .console-rail-tooltip,
+  .console-rail-toggle:focus-visible .console-rail-tooltip {
+    opacity: 1;
+    transform: translateY(-50%) translateX(0);
+  }
+}
+
+/* --- Mobile Console Hamburger Button & Damped Slide Drawer (< 1024px) --- */
+.console-mobile-menu-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 0.375rem;
+  border: 1px solid #444;
   background-color: #262626;
-  border: 1px solid #3a3a3a;
-  border-radius: 0.75rem;
-  padding: 1.5rem;
+  color: #e5e7eb;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease;
 }
 
-@media (max-width: 768px) {
-  .preview-stage-card {
-    padding: 1.25rem;
+.console-mobile-menu-btn:hover {
+  border-color: #eab308;
+  color: #eab308;
+  background-color: #2e2e2e;
+}
+
+.console-mobile-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  background-color: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(2px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 380ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.console-mobile-backdrop--open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.console-mobile-drawer {
+  position: fixed;
+  top: 72px; /* Clears the mobile fixed navbar */
+  left: 0;
+  right: 0;
+  z-index: 48;
+  background-color: #161616;
+  border-bottom: 1px solid #333;
+  padding: 0.75rem 1rem 1rem;
+  box-shadow: 0 16px 32px rgba(0, 0, 0, 0.6);
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  transform: translateY(-28px);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform 540ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 320ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform, opacity;
+}
+
+.console-mobile-drawer--open {
+  transform: translateY(0);
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.console-mobile-drawer .console-rail-item {
+  width: 100%;
+  justify-content: flex-start;
+}
+
+.console-mobile-drawer-divider {
+  height: 1px;
+  background-color: #2d2d2d;
+  margin: 0.25rem 0;
+}
+
+@media (min-width: 1024px) {
+  .console-mobile-menu-btn,
+  .console-mobile-backdrop,
+  .console-mobile-drawer {
+    display: none;
   }
 }
 
-
-
-@media (max-width: 768px) {
-  .console-section-card {
-    padding: 1.25rem;
+@media (prefers-reduced-motion: reduce) {
+  .console-mobile-backdrop,
+  .console-mobile-drawer,
+  .console-rail-toggle,
+  .console-rail-toggle-icon {
+    transition: none;
   }
 }
 
+/* --- Top Navbar Sandbox Badge & Sign Out Button --- */
 .console-sandbox-badge,
 .console-signout-btn {
   display: inline-flex;

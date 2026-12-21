@@ -49,12 +49,15 @@ export default function SettingsManagement({
             </div>
 
             {/* Active Settings Tab */}
-            {activeTab === 'notifications' && (
-                <NotificationSettings
-                    env={env}
-                    currentUserEmail={currentUserEmail}
-                />
-            )}
+            <div className="settings-stage-card">
+                {activeTab === 'notifications' && (
+                    <NotificationSettings
+                        env={env}
+                        currentUserEmail={currentUserEmail}
+                    />
+                )}
+            </div>
+
         </div>
     );
 }
