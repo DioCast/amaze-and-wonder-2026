@@ -1,7 +1,7 @@
 /**
  * Intake Service
- * Centralizes Cloud Function HTTP calls and shared lead-attribution options
- * used by both the public MainContactForm and the staff EventManualBookingIntake.
+ * Centralizes Cloud Function HTTP calls used by both the public
+ * MainContactForm and the staff EventManualBookingIntake.
  */
 
 import { auth } from "../firebaseClient";
@@ -15,54 +15,6 @@ const BOOKING_INTAKE_URL =
 const GENERAL_INQUIRY_URL =
   import.meta.env.VITE_GENERAL_INQUIRY_URL ||
   "https://us-west2-amaze-and-wonder-2026.cloudfunctions.net/processGeneralInquiry";
-
-/**
- * Standardized lead attribution channels shared across public and staff forms.
- * Keeps top-level reporting clean with 6 roll-up buckets while capturing
- * specifics in optional leadSourceDetails.
- */
-export const LEAD_SOURCE_OPTIONS = [
-  {
-    value: "Live Performance",
-    label: "Live Performance",
-    detailsPlaceholder: "Which venue or event? (Optional)",
-  },
-  {
-    value: "Social Media",
-    label: "Social Media",
-    detailsPlaceholder: "Which platform? (Optional)",
-  },
-  {
-    value: "Word of Mouth / Referral",
-    label: "Word of Mouth / Referral",
-    detailsPlaceholder: "Who should we thank? (Optional)",
-  },
-  {
-    value: "Online Search / Directory",
-    label: "Online Search / Directory",
-    detailsPlaceholder: "Google, Yelp, etc. (Optional)",
-  },
-  {
-    value: "Returning Client",
-    label: "Returning Client",
-    detailsPlaceholder: "Which past event? (Optional)",
-  },
-  {
-    value: "Other",
-    label: "Other",
-    detailsPlaceholder: "Tell us how you found us (Optional)",
-  },
-];
-
-/**
- * Returns a contextual placeholder hint for the optional leadSourceDetails input.
- * @param {string} sourceValue Selected leadSource value.
- * @return {string} Placeholder text tailored to the selected channel.
- */
-export function getLeadSourcePlaceholder(sourceValue) {
-  const match = LEAD_SOURCE_OPTIONS.find((opt) => opt.value === sourceValue);
-  return match ? match.detailsPlaceholder : "Additional details (Optional)";
-}
 
 /**
  * Normalizes the target environment to "test" or "prod".
