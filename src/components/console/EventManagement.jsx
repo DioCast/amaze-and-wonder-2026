@@ -3,7 +3,12 @@ import EventsPipeline from './EventsPipeline';
 import EventManualBookingIntake from './EventManualBookingIntake';
 import EventManager from './EventManager';
 
-export default function EventManagement({ env = 'test' }) {
+export default function EventManagement({
+    env = 'test',
+    pendingRecordId = null,
+    onClearPendingTarget,
+    onNavigateToRecord,
+}) {
     const [selectedEvent, setSelectedEvent] = useState(null);
 
     // Clear the active selection whenever the environment toggles to prevent cross-env edits
@@ -43,6 +48,8 @@ export default function EventManagement({ env = 'test' }) {
                         env={env}
                         selectedEventId={selectedEvent?.id || null}
                         onSelectEvent={(evt) => setSelectedEvent(evt)}
+                        pendingRecordId={pendingRecordId}
+                        onClearPendingTarget={onClearPendingTarget}
                     />
                 </div>
 
@@ -53,6 +60,7 @@ export default function EventManagement({ env = 'test' }) {
                             eventData={selectedEvent}
                             env={env}
                             onClose={() => setSelectedEvent(null)}
+                            onNavigateToRecord={onNavigateToRecord}
                         />
                     ) : (
                         <EventManualBookingIntake env={env} />

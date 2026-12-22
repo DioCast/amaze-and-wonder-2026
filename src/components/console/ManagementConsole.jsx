@@ -43,6 +43,8 @@ export default function ManagementConsole({ env = 'test' }) {
     const [showIdleWarning, setShowIdleWarning] = useState(false);
     const [showBackToTop, setShowBackToTop] = useState(false);
     const [activeSection, setActiveSection] = useState('events');
+    // Cross-module deep-link handoff: { section: 'events' | 'leads' | 'clients', recordId: string } | null
+    const [pendingTarget, setPendingTarget] = useState(null);
     const [mobileNavOpen, setMobileNavOpen] = useState(false);
     const [mobileNavRendered, setMobileNavRendered] = useState(false);
     const [mobileNavVisible, setMobileNavVisible] = useState(false);
@@ -82,10 +84,27 @@ export default function ManagementConsole({ env = 'test' }) {
     }, [railCollapsed]);
 
     const handleSelectSection = (sectionId) => {
+        // Clear any unconsumed deep-link target when manually switching sections
+        setPendingTarget(null);
         setActiveSection(sectionId);
         setMobileNavOpen(false);
         window.scrollTo({ top: 0, behavior: 'smooth' });
     };
+
+    // Switches to the target module and queues a specific recordId to open automatically
+    const handleNavigateToRecord = useCallback((sectionId, recordId) => {
+        if (!sectionId || !recordId) return;
+        setPendingTarget({ section: sectionId, recordId });
+        setActiveSection(sectionId);
+        setMobileNavOpen(false);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }, []);
+
+    // Called by the destination module once it has located and opened the target record
+    const handleClearPendingTarget = useCallback(() => {
+        setPendingTarget(null);
+    }, []);
+
 
     // Store timer IDs in refs so "Stay Logged In" can cancel an active logout
     // countdown immediately without waiting for another DOM activity event.
@@ -342,13 +361,31 @@ export default function ManagementConsole({ env = 'test' }) {
                             <div className="console-stage">
                                 {activeSection === 'events' && (
                                     <div className="console-section-card">
-                                        <EventManagement env={env} />
+                                        <EventManagement
+                                            env={env}
+                                            pendingRecordId={
+                                                pendingTarget?.section === 'events'
+                                                    ? pendingTarget.recordId
+                                                    : null
+                                            }
+                                            onClearPendingTarget={handleClearPendingTarget}
+                                            onNavigateToRecord={handleNavigateToRecord}
+                                        />
                                     </div>
                                 )}
 
                                 {activeSection === 'leads' && (
                                     <div className="console-section-card">
-                                        <LeadManagement env={env} />
+                                        <LeadManagement
+                                            env={env}
+                                            pendingRecordId={
+                                                pendingTarget?.section === 'leads'
+                                                    ? pendingTarget.recordId
+                                                    : null
+                                            }
+                                            onClearPendingTarget={handleClearPendingTarget}
+                                            onNavigateToRecord={handleNavigateToRecord}
+                                        />
                                     </div>
                                 )}
 
@@ -357,9 +394,17 @@ export default function ManagementConsole({ env = 'test' }) {
                                         <ClientManagement
                                             env={env}
                                             currentUserEmail={user?.email || ''}
+                                            pendingRecordId={
+                                                pendingTarget?.section === 'clients'
+                                                    ? pendingTarget.recordId
+                                                    : null
+                                            }
+                                            onClearPendingTarget={handleClearPendingTarget}
+                                            onNavigateToRecord={handleNavigateToRecord}
                                         />
                                     </div>
                                 )}
+
 
                                 {activeSection === 'previews' && (
                                     <div className="console-section-card console-section-card--preview">

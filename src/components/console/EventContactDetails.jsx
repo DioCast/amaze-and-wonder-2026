@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { ArrowUpRight } from 'lucide-react';
 import {
     LEAD_SOURCE_OPTIONS,
     SOCIAL_PLATFORM_OPTIONS,
@@ -17,6 +18,7 @@ export default function EventContactDetails({
     leadSource = '', setLeadSource = () => { },
     leadSourceDetails = '', setLeadSourceDetails = () => { },
     intakeChannel = '',
+    onNavigateToRecord,
 }) {
     const [copiedField, setCopiedField] = useState('');
 
@@ -186,36 +188,74 @@ export default function EventContactDetails({
                 </div>
             </div>
 
-            {/* Row 5: Read-Only Conditional Full-Width Reference IDs (Hidden when empty) */}
+            {/* Row 5: Conditional Full-Width Reference IDs (Hidden when empty) */}
             {(clientId || leadId || bookingId) && (
                 <div className="event-id-stack">
+                    {/* Navigable Cross-Module Links (Client ID & Lead ID) */}
                     {[
-                        { key: 'clientId', label: 'Client ID', value: clientId, colorClass: 'event-id-emerald' },
-                        { key: 'leadId', label: 'Lead ID', value: leadId, colorClass: 'event-id-amber' },
-                        { key: 'bookingId', label: 'Booking ID', value: bookingId, colorClass: 'event-id-muted' },
+                        {
+                            key: 'clientId',
+                            label: 'Client ID',
+                            value: clientId,
+                            colorClass: 'event-id-emerald',
+                            targetSection: 'clients',
+                            targetTitle: 'Open this client in Client Management',
+                        },
+                        {
+                            key: 'leadId',
+                            label: 'Lead ID',
+                            value: leadId,
+                            colorClass: 'event-id-amber',
+                            targetSection: 'leads',
+                            targetTitle: 'Open this lead in Lead Management',
+                        },
                     ]
                         .filter((item) => Boolean(item.value))
                         .map((item) => (
                             <div key={item.key}>
                                 <label className="drawer-label">{item.label}</label>
-                                <div className="event-id-row">
-                                    <input
-                                        type="text"
-                                        value={item.value}
-                                        disabled
-                                        className={`drawer-input drawer-input--disabled drawer-input--mono ${item.colorClass}`}
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        onNavigateToRecord?.(item.targetSection, item.value)
+                                    }
+                                    disabled={typeof onNavigateToRecord !== 'function'}
+                                    className="client-history-item client-history-item--interactive"
+                                    title={item.targetTitle}
+                                >
+                                    <span className={`drawer-input--mono ${item.colorClass}`}>
+                                        {item.value}
+                                    </span>
+                                    <ArrowUpRight
+                                        className="client-history-link-icon"
+                                        aria-hidden="true"
                                     />
-                                    <button
-                                        type="button"
-                                        onClick={() => handleCopy(item.key, item.value)}
-                                        className="btn-console-action lead-manager-id-copy-btn"
-                                        title={`Copy ${item.label}`}
-                                    >
-                                        {copiedField === item.key ? 'Copied' : 'Copy'}
-                                    </button>
-                                </div>
+                                </button>
                             </div>
                         ))}
+
+                    {/* Current Record Reference (Booking ID with 1-click Copy for QA/External use) */}
+                    {bookingId && (
+                        <div>
+                            <label className="drawer-label">Booking ID</label>
+                            <div className="event-id-row">
+                                <input
+                                    type="text"
+                                    value={bookingId}
+                                    disabled
+                                    className="drawer-input drawer-input--disabled drawer-input--mono event-id-muted"
+                                />
+                                <button
+                                    type="button"
+                                    onClick={() => handleCopy('bookingId', bookingId)}
+                                    className="btn-console-action lead-manager-id-copy-btn"
+                                    title="Copy Booking ID"
+                                >
+                                    {copiedField === 'bookingId' ? 'Copied' : 'Copy'}
+                                </button>
+                            </div>
+                        </div>
+                    )}
                 </div>
             )}
         </div>

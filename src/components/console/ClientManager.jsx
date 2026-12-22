@@ -10,6 +10,7 @@ import {
   AlertCircle,
   Clock,
   UserCheck,
+  ArrowUpRight,
 } from 'lucide-react';
 import { db } from '../../firebaseClient';
 import {
@@ -101,6 +102,7 @@ export default function ClientManager({
   client = null,
   currentUserEmail = '',
   onClose,
+  onNavigateToRecord,
 }) {
   const [draft, setDraft] = useState(() => buildDraftFromClient(client));
   const [saveState, setSaveState] = useState('idle'); // idle | saving | success | error
@@ -459,7 +461,13 @@ export default function ClientManager({
           ) : (
             <div className="client-history-list">
               {linkedBookings.map((bk) => (
-                <div key={bk.id} className="client-history-item">
+                <button
+                  key={bk.id}
+                  type="button"
+                  onClick={() => onNavigateToRecord?.('events', bk.id)}
+                  className="client-history-item client-history-item--interactive"
+                  title="Open this booking in Event Management"
+                >
                   <div className="client-history-line">
                     <span className="client-history-date">
                       {bk.eventDate || 'Date TBD'}
@@ -469,10 +477,13 @@ export default function ClientManager({
                       {bk.eventType || bk.eventName || 'Untitled Event'}
                     </span>
                   </div>
-                  <span className="client-history-badge">
-                    {bk.eventStatus || 'New'}
-                  </span>
-                </div>
+                  <div className="client-history-actions">
+                    <span className="client-history-badge">
+                      {bk.eventStatus || 'New'}
+                    </span>
+                    <ArrowUpRight className="client-history-link-icon" aria-hidden="true" />
+                  </div>
+                </button>
               ))}
             </div>
           )}
@@ -492,7 +503,13 @@ export default function ClientManager({
           ) : (
             <div className="client-history-list">
               {linkedLeads.map((ld) => (
-                <div key={ld.id} className="client-history-item">
+                <button
+                  key={ld.id}
+                  type="button"
+                  onClick={() => onNavigateToRecord?.('leads', ld.id)}
+                  className="client-history-item client-history-item--interactive"
+                  title="Open this lead in Lead Management"
+                >
                   <div className="client-history-line">
                     <span className="client-history-date">
                       {formatShortDate(ld.dateReceived || ld.createdAt)}
@@ -502,10 +519,13 @@ export default function ClientManager({
                       {ld.leadId || ld.id}
                     </span>
                   </div>
-                  <span className="client-history-badge client-history-badge--lead">
-                    {ld.status || 'New'}
-                  </span>
-                </div>
+                  <div className="client-history-actions">
+                    <span className="client-history-badge client-history-badge--lead">
+                      {ld.status || 'New'}
+                    </span>
+                    <ArrowUpRight className="client-history-link-icon" aria-hidden="true" />
+                  </div>
+                </button>
               ))}
             </div>
           )}

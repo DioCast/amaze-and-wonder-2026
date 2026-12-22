@@ -24,7 +24,13 @@ import EventCoreDetails from './EventCoreDetails';
 import EventFinancialDetails from './EventFinancialDetails';
 import EventOtherDetails from './EventOtherDetails';
 
-export default function EventManager({ onClose, eventData, env = 'test' }) {
+export default function EventManager({
+  onClose,
+  eventData,
+  env = 'test',
+  onNavigateToRecord,
+}) {
+
   // 1. ALL State Hooks must go here at the very top (strictly before any early return)
   const [showHistory, setShowHistory] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -277,7 +283,9 @@ export default function EventManager({ onClose, eventData, env = 'test' }) {
             leadSource={leadSource} setLeadSource={setLeadSource}
             leadSourceDetails={leadSourceDetails} setLeadSourceDetails={setLeadSourceDetails}
             intakeChannel={eventData.intakeChannel || ''}
+            onNavigateToRecord={onNavigateToRecord}
           />
+
 
           <EventCoreDetails
             eventTitle={eventTitle} setEventTitle={setEventTitle}

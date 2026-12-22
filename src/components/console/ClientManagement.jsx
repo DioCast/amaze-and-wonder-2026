@@ -11,6 +11,9 @@ import ClientManager from './ClientManager';
 export default function ClientManagement({
     env = 'test',
     currentUserEmail = '',
+    pendingRecordId = null,
+    onClearPendingTarget,
+    onNavigateToRecord,
 }) {
     const [selectedClient, setSelectedClient] = useState(null);
 
@@ -49,6 +52,8 @@ export default function ClientManagement({
                         env={env}
                         selectedClientId={selectedClient?.id || null}
                         onSelectClient={(client) => setSelectedClient(client)}
+                        pendingRecordId={pendingRecordId}
+                        onClearPendingTarget={onClearPendingTarget}
                     />
                 </div>
 
@@ -60,6 +65,7 @@ export default function ClientManagement({
                             client={selectedClient}
                             currentUserEmail={currentUserEmail}
                             onClose={() => setSelectedClient(null)}
+                            onNavigateToRecord={onNavigateToRecord}
                         />
                     ) : (
                         <ClientManualEntry

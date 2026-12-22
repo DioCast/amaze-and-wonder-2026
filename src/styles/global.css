@@ -2675,6 +2675,40 @@ input[type="time"]::-webkit-calendar-picker-indicator {
   font-size: 0.75rem;
 }
 
+/* Clickable cross-module deep-link rows inside ClientManager */
+.client-history-item--interactive {
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.client-history-item--interactive:hover,
+.client-history-item--interactive:focus-visible {
+  border-color: #eab308;
+  background-color: #242118;
+  outline: none;
+}
+
+.client-history-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  flex-shrink: 0;
+}
+
+.client-history-link-icon {
+  width: 0.875rem;
+  height: 0.875rem;
+  color: #9ca3af;
+  transition: color 0.15s ease, transform 0.15s ease;
+}
+
+.client-history-item--interactive:hover .client-history-link-icon {
+  color: #eab308;
+  transform: translate(1px, -1px);
+}
+
 .client-history-item-title {
   font-weight: 600;
   color: #f3f4f6;

@@ -5,6 +5,7 @@ import {
     ArrowRightCircle,
     CheckCircle2,
     AlertCircle,
+    ArrowUpRight,
 } from 'lucide-react';
 import { auth } from '../../firebaseClient';
 import {
@@ -48,7 +49,12 @@ function formatHistoryTimestamp(value) {
  * Right-column editor card for inspecting, updating, logging correspondence on,
  * and converting an existing lead record into a client + AI-parsed booking.
  */
-export default function LeadManager({ lead, env = 'test', onClose }) {
+export default function LeadManager({
+    lead,
+    env = 'test',
+    onClose,
+    onNavigateToRecord,
+}) {
     const [formState, setFormState] = useState({
         firstName: '',
         lastName: '',
@@ -68,7 +74,6 @@ export default function LeadManager({ lead, env = 'test', onClose }) {
     const [showConvertConfirm, setShowConvertConfirm] = useState(false);
     const [feedback, setFeedback] = useState(null);
     const [conversionResult, setConversionResult] = useState(null);
-    const [copiedField, setCopiedField] = useState(null);
     const [persistedLead, setPersistedLead] = useState(lead || null);
 
     // Hydrate form fields and local correspondence history when switching leads
@@ -138,19 +143,6 @@ export default function LeadManager({ lead, env = 'test', onClose }) {
     const leadFullName =
         [formState.firstName, formState.lastName].filter(Boolean).join(' ').trim() ||
         'Unknown Contact';
-
-    const handleCopyId = async (field, value) => {
-        if (!value) return;
-        try {
-            await navigator.clipboard.writeText(value);
-            setCopiedField(field);
-            setTimeout(() => {
-                setCopiedField((prev) => (prev === field ? null : prev));
-            }, 1800);
-        } catch (err) {
-            console.error('Failed to copy ID:', err);
-        }
-    };
 
     const newestFirstHistory = [...historyEntries].reverse();
     const latestLog = newestFirstHistory[0] || null;
@@ -331,42 +323,52 @@ export default function LeadManager({ lead, env = 'test', onClose }) {
                     </div>
                 )}
 
-                {/* Linked Client / Booking IDs (hidden when empty) */}
+                {/* Linked Client / Booking IDs (Navigable cross-module links, hidden when empty) */}
                 {(activeClientId || activeBookingId) && (
                     <div className="lead-manager-panel lead-manager-id-stack">
                         {activeClientId && (
                             <div>
                                 <span className="drawer-label">Client ID</span>
-                                <div className="lead-manager-id-row">
-                                    <div className="lead-manager-id-field lead-manager-id-emerald">
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        onNavigateToRecord?.('clients', activeClientId)
+                                    }
+                                    disabled={typeof onNavigateToRecord !== 'function'}
+                                    className="client-history-item client-history-item--interactive"
+                                    title="Open this client in Client Management"
+                                >
+                                    <span className="drawer-input--mono event-id-emerald">
                                         {activeClientId}
-                                    </div>
-                                    <button
-                                        type="button"
-                                        onClick={() => handleCopyId('clientId', activeClientId)}
-                                        className="btn-console-action lead-manager-id-copy-btn"
-                                    >
-                                        {copiedField === 'clientId' ? 'Copied' : 'Copy'}
-                                    </button>
-                                </div>
+                                    </span>
+                                    <ArrowUpRight
+                                        className="client-history-link-icon"
+                                        aria-hidden="true"
+                                    />
+                                </button>
                             </div>
                         )}
 
                         {activeBookingId && (
                             <div>
                                 <span className="drawer-label">Booking ID</span>
-                                <div className="lead-manager-id-row">
-                                    <div className="lead-manager-id-field lead-manager-id-amber">
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        onNavigateToRecord?.('events', activeBookingId)
+                                    }
+                                    disabled={typeof onNavigateToRecord !== 'function'}
+                                    className="client-history-item client-history-item--interactive"
+                                    title="Open this booking in Event Management"
+                                >
+                                    <span className="drawer-input--mono event-id-amber">
                                         {activeBookingId}
-                                    </div>
-                                    <button
-                                        type="button"
-                                        onClick={() => handleCopyId('bookingId', activeBookingId)}
-                                        className="btn-console-action lead-manager-id-copy-btn"
-                                    >
-                                        {copiedField === 'bookingId' ? 'Copied' : 'Copy'}
-                                    </button>
-                                </div>
+                                    </span>
+                                    <ArrowUpRight
+                                        className="client-history-link-icon"
+                                        aria-hidden="true"
+                                    />
+                                </button>
                             </div>
                         )}
                     </div>

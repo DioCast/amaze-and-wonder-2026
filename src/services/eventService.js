@@ -19,6 +19,11 @@ const TEST_BOOKINGS_COLLECTION = "bookings_test";
 // Matches strict YYYY-MM-DD strings so missing or "TBD" dates don't disrupt sorting
 const ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 
+// Unreviewed intake statuses pinned to Tier 1 of the admin pipeline:
+// - "New Inquiry": Public site / AI intake submissions
+// - "New Request": Manual console bookings where alreadyReplied is false
+const TIER_ONE_STATUSES = new Set(["New Inquiry", "New Request"]);
+
 /**
  * Resolves the target Firestore bookings collection for the active environment.
  * Defaults safely to production ("bookings") unless "test" is explicitly passed.
@@ -66,7 +71,7 @@ function getTimestampMs(value) {
  * Fetches the full target bookings collection without a server-side orderBy so records
  * with missing/null eventDates are never silently dropped by Firestore, then
  * applies a two-tier client-side sort:
- *   - Tier 1: "Pending" leads pinned to the top, newest createdAt first.
+ *   - Tier 1: Unreviewed leads ("New Inquiry" & "New Request") pinned to the top, newest createdAt first.
  *   - Tier 2: All other statuses below, sorted by eventDate descending.
  */
 export function subscribeToEvents(callback, onError, env = "prod") {
@@ -83,15 +88,20 @@ export function subscribeToEvents(callback, onError, env = "prod") {
 
       // Apply two-tier operational sorting for the admin dashboard
       events.sort((a, b) => {
-        const isPendingA = (a.eventStatus || "Pending") === "Pending";
-        const isPendingB = (b.eventStatus || "Pending") === "Pending";
+        // Default blank/missing statuses to "New Inquiry" so incomplete records never sink out of sight
+        const isTierOneA = TIER_ONE_STATUSES.has(
+          a.eventStatus || "New Inquiry",
+        );
+        const isTierOneB = TIER_ONE_STATUSES.has(
+          b.eventStatus || "New Inquiry",
+        );
 
-        // Keep all Pending leads grouped at the top of the table
-        if (isPendingA && !isPendingB) return -1;
-        if (!isPendingA && isPendingB) return 1;
+        // Keep all unreviewed Tier 1 leads grouped at the top of the pipeline
+        if (isTierOneA && !isTierOneB) return -1;
+        if (!isTierOneA && isTierOneB) return 1;
 
-        // Tier 1: Sort Pending leads by submission time (newest first)
-        if (isPendingA && isPendingB) {
+        // Tier 1: Sort unreviewed leads by submission time (newest first)
+        if (isTierOneA && isTierOneB) {
           return getTimestampMs(b.createdAt) - getTimestampMs(a.createdAt);
         }
 

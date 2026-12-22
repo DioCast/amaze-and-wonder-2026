@@ -14,27 +14,42 @@ const EVENT_FILTER_OPTIONS = [
   { id: 'all', label: 'All' },
   { id: 'New Inquiry', label: 'New Inquiry' },
   { id: 'Contacted', label: 'Contacted' },
+  { id: 'Confirmed', label: 'Confirmed' },
+  { id: 'Completed', label: 'Completed' },
+  { id: 'Canceled', label: 'Canceled' },
   { id: 'published', label: 'Published' },
   { id: 'ticketed', label: 'Ticketed' },
-  { id: 'Canceled', label: 'Canceled' },
 ];
 
 export default function EventsPipeline({
   env = 'test',
   selectedEventId = null,
   onSelectEvent,
+  pendingRecordId = null,
+  onClearPendingTarget,
 }) {
+
   const [events, setEvents] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [activeFilter, setActiveFilter] = useState('all');
   const [page, setPage] = useState(1);
 
   // Subscribe to the centralized Firestore listener (two-tier sort:
-  // New/Pending requests pinned to the top by createdAt, all others by eventDate desc)
+  // New Inquiry / New Request pinned to the top by createdAt, all others by eventDate desc)
   useEffect(() => {
-    const unsubscribe = subscribeToEvents((liveEvents) => {
-      setEvents(liveEvents);
-    }, undefined, env);
+    setLoading(true);
+
+    const unsubscribe = subscribeToEvents(
+      (liveEvents) => {
+        setEvents(liveEvents);
+        setLoading(false);
+      },
+      () => {
+        setLoading(false);
+      },
+      env,
+    );
 
     // Detach the real-time listener on unmount or environment change to prevent memory leaks
     return () => unsubscribe();
@@ -45,16 +60,65 @@ export default function EventsPipeline({
     setPage(1);
   }, [searchTerm, activeFilter, env]);
 
+  // Cross-module deep-link listener: wait for initial Firestore load, clear active
+  // filters if needed, jump to the target event's page, open EventManager, and clear target.
+  useEffect(() => {
+    if (!pendingRecordId || loading) return;
+
+    // Clear any active search or filter first so the target booking isn't hidden
+    // and the page-reset effect doesn't overwrite our target page.
+    if (searchTerm !== '' || activeFilter !== 'all') {
+      setSearchTerm('');
+      setActiveFilter('all');
+      return;
+    }
+
+    const matchIndex = events.findIndex((evt) => evt.id === pendingRecordId);
+
+    if (matchIndex !== -1) {
+      const targetPage = Math.floor(matchIndex / PAGE_SIZE) + 1;
+      setPage(targetPage);
+      if (typeof onSelectEvent === 'function') {
+        onSelectEvent(events[matchIndex]);
+      }
+    }
+
+    // Always clear once resolved (even if not found) so it never re-fires later
+    if (typeof onClearPendingTarget === 'function') {
+      onClearPendingTarget();
+    }
+  }, [
+    pendingRecordId,
+    loading,
+    events,
+    searchTerm,
+    activeFilter,
+    onSelectEvent,
+    onClearPendingTarget,
+  ]);
+
   const filteredEvents = useMemo(() => {
     const query = searchTerm.trim().toLowerCase();
 
     return events.filter((evt) => {
       const status = evt.eventStatus || 'New Inquiry';
 
-      if (activeFilter === 'New Inquiry' && status !== 'New Inquiry' && status !== 'Pending') {
+      // Group both unreviewed intake statuses ("New Inquiry" from public intake
+      // and "New Request" from manual console entries with alreadyReplied: false)
+      if (
+        activeFilter === 'New Inquiry' &&
+        status !== 'New Inquiry' &&
+        status !== 'New Request'
+      ) {
         return false;
       }
       if (activeFilter === 'Contacted' && status !== 'Contacted') {
+        return false;
+      }
+      if (activeFilter === 'Confirmed' && status !== 'Confirmed') {
+        return false;
+      }
+      if (activeFilter === 'Completed' && status !== 'Completed') {
         return false;
       }
       if (activeFilter === 'Canceled' && status !== 'Canceled') {

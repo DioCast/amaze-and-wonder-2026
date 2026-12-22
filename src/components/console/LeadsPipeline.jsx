@@ -32,16 +32,28 @@ export default function LeadsPipeline({
     env = 'test',
     selectedLeadId = null,
     onSelectLead,
+    pendingRecordId = null,
+    onClearPendingTarget,
 }) {
     const [leads, setLeads] = useState([]);
+    const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState('');
     const [activeFilter, setActiveFilter] = useState('all');
     const [page, setPage] = useState(1);
 
     useEffect(() => {
-        const unsubscribe = subscribeToLeads(env, (liveLeads) => {
-            setLeads(liveLeads);
-        });
+        setLoading(true);
+
+        const unsubscribe = subscribeToLeads(
+            env,
+            (liveLeads) => {
+                setLeads(liveLeads);
+                setLoading(false);
+            },
+            () => {
+                setLoading(false);
+            },
+        );
 
         return () => unsubscribe();
     }, [env]);
@@ -50,6 +62,45 @@ export default function LeadsPipeline({
     useEffect(() => {
         setPage(1);
     }, [searchTerm, activeFilter, env]);
+
+    // Cross-module deep-link listener: wait for initial Firestore load, clear active
+    // filters if needed, jump to the target lead's page, open LeadManager, and clear target.
+    useEffect(() => {
+        if (!pendingRecordId || loading) return;
+
+        // Clear any active search or filter first so the target lead isn't hidden
+        // and the page-reset effect doesn't overwrite our target page.
+        if (searchTerm !== '' || activeFilter !== 'all') {
+            setSearchTerm('');
+            setActiveFilter('all');
+            return;
+        }
+
+        const matchIndex = leads.findIndex(
+            (lead) => lead.id === pendingRecordId || lead.leadId === pendingRecordId,
+        );
+
+        if (matchIndex !== -1) {
+            const targetPage = Math.floor(matchIndex / PAGE_SIZE) + 1;
+            setPage(targetPage);
+            if (typeof onSelectLead === 'function') {
+                onSelectLead(leads[matchIndex]);
+            }
+        }
+
+        // Always clear once resolved (even if not found) so it never re-fires later
+        if (typeof onClearPendingTarget === 'function') {
+            onClearPendingTarget();
+        }
+    }, [
+        pendingRecordId,
+        loading,
+        leads,
+        searchTerm,
+        activeFilter,
+        onSelectLead,
+        onClearPendingTarget,
+    ]);
 
     const filteredLeads = useMemo(() => {
         const query = searchTerm.trim().toLowerCase();

@@ -42,7 +42,10 @@ export default function ClientsDirectory({
     env = 'test',
     selectedClientId = null,
     onSelectClient,
+    pendingRecordId = null,
+    onClearPendingTarget,
 }) {
+
     const [clients, setClients] = useState([]);
     const [loading, setLoading] = useState(true);
     const [errorMsg, setErrorMsg] = useState('');
@@ -73,6 +76,45 @@ export default function ClientsDirectory({
     useEffect(() => {
         setCurrentPage(1);
     }, [searchTerm, activeFilter, env]);
+
+    // Cross-module deep-link listener: locate the target client, jump to its page,
+    // open ClientManager, and clear the pending target once consumed.
+    useEffect(() => {
+        if (!pendingRecordId || loading) return;
+
+        // If a search or filter is active, clear it first so the target client
+        // isn't hidden and the page-reset effect doesn't overwrite our target page.
+        if (searchTerm !== '' || activeFilter !== 'all') {
+            setSearchTerm('');
+            setActiveFilter('all');
+            return;
+        }
+
+        const matchIndex = clients.findIndex(
+            (c) => c.id === pendingRecordId || c.clientId === pendingRecordId,
+        );
+
+        if (matchIndex !== -1) {
+            const targetPage = Math.floor(matchIndex / PAGE_SIZE) + 1;
+            setCurrentPage(targetPage);
+            if (typeof onSelectClient === 'function') {
+                onSelectClient(clients[matchIndex]);
+            }
+        }
+
+        // Always clear once resolved (even if not found) so it never re-fires later
+        if (typeof onClearPendingTarget === 'function') {
+            onClearPendingTarget();
+        }
+    }, [
+        pendingRecordId,
+        loading,
+        clients,
+        searchTerm,
+        activeFilter,
+        onSelectClient,
+        onClearPendingTarget,
+    ]);
 
     const filteredClients = useMemo(() => {
         const query = searchTerm.trim().toLowerCase();
@@ -109,6 +151,8 @@ export default function ClientsDirectory({
 
     const totalPages = Math.max(1, Math.ceil(filteredClients.length / PAGE_SIZE));
     const safePage = Math.min(currentPage, totalPages);
+
+
 
     useEffect(() => {
         if (currentPage > totalPages) {

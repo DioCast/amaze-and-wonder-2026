@@ -3,7 +3,13 @@ import LeadsPipeline from './LeadsPipeline';
 import LeadManualIntake from './LeadManualIntake';
 import LeadManager from './LeadManager';
 
-export default function LeadManagement({ env = 'test' }) {
+export default function LeadManagement({
+    env = 'test',
+    pendingRecordId = null,
+    onClearPendingTarget,
+    onNavigateToRecord,
+}) {
+
     const [selectedLead, setSelectedLead] = useState(null);
 
     useEffect(() => {
@@ -41,6 +47,8 @@ export default function LeadManagement({ env = 'test' }) {
                         env={env}
                         selectedLeadId={selectedLead?.id || null}
                         onSelectLead={(lead) => setSelectedLead(lead)}
+                        pendingRecordId={pendingRecordId}
+                        onClearPendingTarget={onClearPendingTarget}
                     />
                 </div>
 
@@ -51,6 +59,7 @@ export default function LeadManagement({ env = 'test' }) {
                             lead={selectedLead}
                             env={env}
                             onClose={() => setSelectedLead(null)}
+                            onNavigateToRecord={onNavigateToRecord}
                         />
                     ) : (
                         <LeadManualIntake env={env} />
