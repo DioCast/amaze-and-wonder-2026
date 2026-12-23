@@ -3,6 +3,7 @@ import { Search } from 'lucide-react';
 import { subscribeToLeads } from '../../services/leadService';
 import { getLeadStatusPillClass } from '../../constants/leadOptions';
 import { exportLeadsToCsv } from '../../utils/leadCsvExport';
+import ClientStatusBadge from './ClientStatusBadge';
 
 const PAGE_SIZE = 5;
 
@@ -34,6 +35,7 @@ export default function LeadsPipeline({
     onSelectLead,
     pendingRecordId = null,
     onClearPendingTarget,
+    resolveClientStatus,
 }) {
     const [leads, setLeads] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -252,10 +254,15 @@ export default function LeadsPipeline({
                                     }`}
                             >
                                 {/* Line 1: Name + Email/Phone on left, Status pill on right */}
-                                <div className="flex items-baseline justify-between gap-3">
-                                    <div className="min-w-0 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                                        <span className="text-sm font-semibold text-white truncate">
-                                            {fullName}
+                                <div className="flex items-center justify-between gap-3">
+                                    <div className="min-w-0 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                                        <span className="inline-flex items-center gap-1 min-w-0">
+                                            <span className="text-sm font-semibold text-white truncate">
+                                                {fullName}
+                                            </span>
+                                            <ClientStatusBadge
+                                                status={resolveClientStatus?.(lead) || null}
+                                            />
                                         </span>
                                         <span className="text-xs text-gray-400 truncate">
                                             {contactLine}

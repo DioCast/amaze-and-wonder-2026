@@ -7,6 +7,7 @@ import {
   resolveInitialTicketStatus,
 } from '../../utils/bookingAudit';
 import { exportBookingsToCsv } from '../../utils/csvExport';
+import ClientStatusBadge from './ClientStatusBadge';
 
 const PAGE_SIZE = 5;
 
@@ -27,8 +28,8 @@ export default function EventsPipeline({
   onSelectEvent,
   pendingRecordId = null,
   onClearPendingTarget,
+  clientStatusMap = {},
 }) {
-
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -286,9 +287,14 @@ export default function EventsPipeline({
               >
                 {/* Line 1: Client Name + Event Title on left, Status Pills on right */}
                 <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 sm:gap-3">
-                  <div className="min-w-0 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                    <span className="text-sm font-semibold text-white truncate">
-                      {fullName}
+                  <div className="min-w-0 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                    <span className="inline-flex items-center gap-1 min-w-0">
+                      <span className="text-sm font-semibold text-white truncate">
+                        {fullName}
+                      </span>
+                      <ClientStatusBadge
+                        status={evt.clientId ? clientStatusMap[evt.clientId] : null}
+                      />
                     </span>
                     <span className="text-xs text-gray-400 truncate">
                       {evt.eventTitle || 'Event Title TBD'}

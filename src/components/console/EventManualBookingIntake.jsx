@@ -1,12 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import {
     ArrowLeft,
+    ArrowUpRight,
     Send,
     CheckCircle2,
     AlertCircle,
     UserCheck,
     AlertTriangle,
 } from 'lucide-react';
+
 import {
     INTAKE_CHANNELS,
     LEAD_SOURCE_OPTIONS,
@@ -62,6 +64,7 @@ export default function EventManualBookingIntake({
     conversionLead = null,
     onCancelConversion = null,
     onConversionSuccess = null,
+    onNavigateToRecord = null,
 }) {
     const isConversionMode = Boolean(conversionLead);
 
@@ -91,6 +94,7 @@ export default function EventManualBookingIntake({
     const [activeBookings, setActiveBookings] = useState([]);
     const [isCheckingMatch, setIsCheckingMatch] = useState(false);
     const [duplicateConfirmed, setDuplicateConfirmed] = useState(false);
+    const [clientAutoFilled, setClientAutoFilled] = useState(false);
 
     // Re-hydrate if switching between leads in conversion mode
     useEffect(() => {
@@ -122,6 +126,8 @@ export default function EventManualBookingIntake({
 
     // Debounced live lookup for existing Client + active Bookings
     useEffect(() => {
+        if (clientAutoFilled) return;
+
         const cleanEmail = normalizeEmail(formData.email);
         const cleanPhoneDigits = normalizePhoneDigits(formData.phone);
         const hasValidEmail = cleanEmail.includes('@') && cleanEmail.includes('.');
@@ -168,11 +174,15 @@ export default function EventManualBookingIntake({
             isCancelled = true;
             clearTimeout(timerId);
         };
-    }, [env, formData.email, formData.phone]);
+    }, [env, formData.email, formData.phone, clientAutoFilled]);
 
     const handleChange = (e) => {
         const { name, value, type, checked } = e.target;
         const nextValue = type === 'checkbox' ? checked : value;
+
+        if (name === 'email' || name === 'phone') {
+            setClientAutoFilled(false);
+        }
 
         setFormData((prev) => ({
             ...prev,
@@ -192,6 +202,7 @@ export default function EventManualBookingIntake({
             // Preserve Client's original first-touch source; default this new booking to Returning Client if blank
             leadSource: prev.leadSource || 'Returning Client',
         }));
+        setClientAutoFilled(true);
     };
 
     const isLoading = status === 'loading';
@@ -282,6 +293,7 @@ export default function EventManualBookingIntake({
             setMatchedClient(null);
             setActiveBookings([]);
             setDuplicateConfirmed(false);
+            setClientAutoFilled(false);
             localStorage.removeItem(DRAFT_STORAGE_KEY);
         } catch (error) {
             setStatus('error');
@@ -292,7 +304,7 @@ export default function EventManualBookingIntake({
 
     return (
         <div
-            className={`lead-intake-card console-scroll ${isConversionMode ? 'lead-intake-card--conversion' : ''
+            className={`lead-intake-card lead-intake-card--pinned ${isConversionMode ? 'lead-intake-card--conversion' : ''
                 }`}
         >
             <div
@@ -339,336 +351,358 @@ export default function EventManualBookingIntake({
                 )}
             </div>
 
-            <form onSubmit={handleSubmit} className="lead-intake-form lead-intake-form--compact" noValidate>
-                {/* Row 1: Name */}
-                <div className="intake-row-2col">
-                    <div>
-                        <label htmlFor="booking-firstName" className="intake-label">
-                            First Name <span className="intake-label-optional">(Optional)</span>
-                        </label>
-                        <input
-                            id="booking-firstName"
-                            name="firstName"
-                            type="text"
-                            placeholder="First"
-                            value={formData.firstName}
-                            onChange={handleChange}
-                            disabled={isLoading}
-                            className="intake-input"
-                        />
-                    </div>
+            <form onSubmit={handleSubmit} className="lead-intake-form-shell" noValidate>
+                <div className="lead-intake-body console-scroll">
+                    <div className="lead-intake-form lead-intake-form--compact">
 
-                    <div>
-                        <label htmlFor="booking-lastName" className="intake-label">
-                            Last Name <span className="intake-label-optional">(Optional)</span>
-                        </label>
-                        <input
-                            id="booking-lastName"
-                            name="lastName"
-                            type="text"
-                            placeholder="Last"
-                            value={formData.lastName}
-                            onChange={handleChange}
-                            disabled={isLoading}
-                            className="intake-input"
-                        />
-                    </div>
-                </div>
-
-                {/* Row 2: Email & Phone */}
-                <div className="intake-row-2col">
-                    <div>
-                        <label htmlFor="booking-email" className="intake-label">
-                            Email <span className="intake-label-required">*</span>
-                        </label>
-                        {/* Intentionally type="text" so full Gmail sender headers are accepted */}
-                        <input
-                            id="booking-email"
-                            name="email"
-                            type="text"
-                            required
-                            placeholder="client@domain.com or Name <email>"
-                            value={formData.email}
-                            onChange={handleChange}
-                            disabled={isLoading}
-                            className="intake-input"
-                        />
-                    </div>
-
-                    <div>
-                        <label htmlFor="booking-phone" className="intake-label">
-                            Phone <span className="intake-label-optional">(Optional)</span>
-                        </label>
-                        <input
-                            id="booking-phone"
-                            name="phone"
-                            type="tel"
-                            placeholder="(702) 555-0199"
-                            value={formData.phone}
-                            onChange={handleChange}
-                            disabled={isLoading}
-                            className="intake-input"
-                        />
-                    </div>
-                </div>
-
-                {/* Live Client Match & Duplicate Booking Guard */}
-                {isCheckingMatch && (
-                    <div className="intake-match-checking" role="status">
-                        Checking existing clients & active bookings...
-                    </div>
-                )}
-
-                {!isCheckingMatch && matchedClient && (
-                    <div
-                        className={`intake-client-match ${matchedClient.status === 'Do Not Book'
-                            ? 'intake-client-match--danger'
-                            : ''
-                            }`}
-                        role="status"
-                    >
-                        <div className="intake-client-match-info">
-                            <UserCheck className="intake-match-icon" />
+                        {/* Row 1: Name */}
+                        <div className="intake-row-2col">
                             <div>
-                                <div className="intake-client-match-title">
-                                    <span>Existing Client:</span>{' '}
-                                    <strong>
-                                        {matchedClient.clientId || matchedClient.id}
-                                    </strong>
-                                    {matchedClient.status &&
-                                        matchedClient.status !== 'Active' && (
-                                            <span
-                                                className={`intake-client-status-tag ${matchedClient.status === 'VIP'
-                                                    ? 'intake-client-status-tag--vip'
-                                                    : 'intake-client-status-tag--dnb'
-                                                    }`}
-                                            >
-                                                {matchedClient.status}
-                                            </span>
+                                <label htmlFor="booking-firstName" className="intake-label">
+                                    First Name <span className="intake-label-optional">(Optional)</span>
+                                </label>
+                                <input
+                                    id="booking-firstName"
+                                    name="firstName"
+                                    type="text"
+                                    placeholder="First"
+                                    value={formData.firstName}
+                                    onChange={handleChange}
+                                    disabled={isLoading}
+                                    className="intake-input"
+                                />
+                            </div>
+
+                            <div>
+                                <label htmlFor="booking-lastName" className="intake-label">
+                                    Last Name <span className="intake-label-optional">(Optional)</span>
+                                </label>
+                                <input
+                                    id="booking-lastName"
+                                    name="lastName"
+                                    type="text"
+                                    placeholder="Last"
+                                    value={formData.lastName}
+                                    onChange={handleChange}
+                                    disabled={isLoading}
+                                    className="intake-input"
+                                />
+                            </div>
+                        </div>
+
+                        {/* Row 2: Email & Phone */}
+                        <div className="intake-row-2col">
+                            <div>
+                                <label htmlFor="booking-email" className="intake-label">
+                                    Email <span className="intake-label-required">*</span>
+                                </label>
+                                {/* Intentionally type="text" so full Gmail sender headers are accepted */}
+                                <input
+                                    id="booking-email"
+                                    name="email"
+                                    type="text"
+                                    required
+                                    placeholder="client@domain.com or Name <email>"
+                                    value={formData.email}
+                                    onChange={handleChange}
+                                    disabled={isLoading}
+                                    className="intake-input"
+                                />
+                            </div>
+
+                            <div>
+                                <label htmlFor="booking-phone" className="intake-label">
+                                    Phone <span className="intake-label-optional">(Optional)</span>
+                                </label>
+                                <input
+                                    id="booking-phone"
+                                    name="phone"
+                                    type="tel"
+                                    placeholder="(702) 555-0199"
+                                    value={formData.phone}
+                                    onChange={handleChange}
+                                    disabled={isLoading}
+                                    className="intake-input"
+                                />
+                            </div>
+                        </div>
+
+                        {/* Live Client Match & Duplicate Booking Guard */}
+                        {isCheckingMatch && (
+                            <div className="intake-match-checking" role="status">
+                                Checking existing clients & active bookings...
+                            </div>
+                        )}
+
+                        {!isCheckingMatch && matchedClient && (
+                            <div
+                                className={`intake-client-match ${matchedClient.status === 'Do Not Book'
+                                    ? 'intake-client-match--danger'
+                                    : ''
+                                    } ${clientAutoFilled ? 'intake-client-match--compact' : ''}`}
+                                role="status"
+                            >
+                                <div className="intake-client-match-info">
+                                    <UserCheck className="intake-match-icon" />
+                                    <div>
+                                        <div className="intake-client-match-title">
+                                            <span>Existing Client:</span>{' '}
+                                            <strong>
+                                                {matchedClient.clientId || matchedClient.id}
+                                            </strong>
+                                            {matchedClient.status &&
+                                                matchedClient.status !== 'Active' && (
+                                                    <span
+                                                        className={`intake-client-status-tag ${matchedClient.status === 'VIP'
+                                                            ? 'intake-client-status-tag--vip'
+                                                            : 'intake-client-status-tag--dnb'
+                                                            }`}
+                                                    >
+                                                        {matchedClient.status}
+                                                    </span>
+                                                )}
+                                        </div>
+                                        {!clientAutoFilled && (
+                                            <div className="intake-client-match-sub">
+                                                {[matchedClient.firstName, matchedClient.lastName]
+                                                    .filter(Boolean)
+                                                    .join(' ') || matchedClient.email}
+                                                {matchedClient.leadSource
+                                                    ? ` · Original Source: ${matchedClient.leadSource}`
+                                                    : ''}
+                                            </div>
                                         )}
+                                    </div>
                                 </div>
-                                <div className="intake-client-match-sub">
-                                    {[matchedClient.firstName, matchedClient.lastName]
-                                        .filter(Boolean)
-                                        .join(' ') || matchedClient.email}
-                                    {matchedClient.leadSource
-                                        ? ` · Original Source: ${matchedClient.leadSource}`
-                                        : ''}
-                                </div>
+
+                                {!isConversionMode && !clientAutoFilled && (
+                                    <button
+                                        type="button"
+                                        onClick={handleAutoFillClient}
+                                        disabled={isLoading}
+                                        className="intake-autofill-btn"
+                                    >
+                                        Auto-fill
+                                    </button>
+                                )}
                             </div>
-                        </div>
-
-                        {!isConversionMode && (
-                            <button
-                                type="button"
-                                onClick={handleAutoFillClient}
-                                disabled={isLoading}
-                                className="intake-autofill-btn"
-                            >
-                                Auto-fill
-                            </button>
                         )}
-                    </div>
-                )}
 
-                {!isCheckingMatch && activeBookings.length > 0 && (
-                    <div className="intake-duplicate-warning" role="alert">
-                        <div className="intake-duplicate-header">
-                            <AlertTriangle className="intake-duplicate-icon" />
+                        {!isCheckingMatch && activeBookings.length > 0 && (
+                            <div className="intake-duplicate-warning" role="alert">
+                                <div className="intake-duplicate-header">
+                                    <AlertTriangle className="intake-duplicate-icon" />
+                                    <div>
+                                        <span className="intake-duplicate-title">
+                                            Active Booking{activeBookings.length > 1 ? 's' : ''} Found for This Contact
+                                        </span>
+                                        <ul className="intake-duplicate-list">
+                                            {activeBookings.slice(0, 3).map((b) => (
+                                                <li key={b.id}>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => onNavigateToRecord?.('events', b.id)}
+                                                        disabled={!onNavigateToRecord}
+                                                        className="intake-duplicate-link"
+                                                        title="Open this booking in Event Manager to verify"
+                                                    >
+                                                        <span>
+                                                            <strong>{b.id}</strong>
+                                                            {b.eventDate ? ` · ${b.eventDate}` : ' · Date TBD'}
+                                                            {b.eventTitle ? ` · ${b.eventTitle}` : ''}
+                                                            {b.eventStatus ? ` (${b.eventStatus})` : ''}
+                                                        </span>
+                                                        <ArrowUpRight className="intake-duplicate-link-icon" aria-hidden="true" />
+                                                    </button>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </div>
+                                </div>
+
+                                <label
+                                    htmlFor="booking-confirm-duplicate"
+                                    className="intake-duplicate-confirm"
+                                >
+                                    <input
+                                        id="booking-confirm-duplicate"
+                                        type="checkbox"
+                                        checked={duplicateConfirmed}
+                                        onChange={(e) => setDuplicateConfirmed(e.target.checked)}
+                                        disabled={isLoading}
+                                        className="intake-checkbox"
+                                    />
+                                    <span>
+                                        I verified this is a separate event — create new booking anyway.
+                                    </span>
+                                </label>
+                            </div>
+                        )}
+
+
+                        {/* Row 3: Attribution */}
+                        <div className="intake-row-2col">
                             <div>
-                                <span className="intake-duplicate-title">
-                                    Active Booking{activeBookings.length > 1 ? 's' : ''} Found for This Contact
-                                </span>
-                                <ul className="intake-duplicate-list">
-                                    {activeBookings.slice(0, 3).map((b) => (
-                                        <li key={b.id}>
-                                            <strong>{b.id}</strong>
-                                            {b.eventDate ? ` · ${b.eventDate}` : ' · Date TBD'}
-                                            {b.eventTitle ? ` · ${b.eventTitle}` : ''}
-                                            {b.eventStatus ? ` (${b.eventStatus})` : ''}
-                                        </li>
+                                <label htmlFor="booking-leadSource" className="intake-label">
+                                    Lead Source <span className="intake-label-required">*</span>
+                                </label>
+                                <select
+                                    id="booking-leadSource"
+                                    name="leadSource"
+                                    required
+                                    value={formData.leadSource}
+                                    onChange={handleChange}
+                                    disabled={isLoading}
+                                    className="intake-select"
+                                >
+                                    <option value="">Select one...</option>
+                                    {LEAD_SOURCE_OPTIONS.map((option) => (
+                                        <option key={option} value={option}>
+                                            {option}
+                                        </option>
                                     ))}
-                                </ul>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label htmlFor="booking-leadSourceDetails" className="intake-label">
+                                    {isSocialMedia ? (
+                                        <>
+                                            Social Platform <span className="intake-label-required">*</span>
+                                        </>
+                                    ) : (
+                                        <>
+                                            Source Details <span className="intake-label-optional">(Optional)</span>
+                                        </>
+                                    )}
+                                </label>
+                                {isSocialMedia ? (
+                                    <select
+                                        id="booking-leadSourceDetails"
+                                        name="leadSourceDetails"
+                                        required
+                                        value={formData.leadSourceDetails}
+                                        onChange={handleChange}
+                                        disabled={isLoading}
+                                        className="intake-select"
+                                    >
+                                        <option value="">Select platform...</option>
+                                        {SOCIAL_PLATFORM_OPTIONS.map((platform) => (
+                                            <option key={platform} value={platform}>
+                                                {platform}
+                                            </option>
+                                        ))}
+                                    </select>
+                                ) : (
+                                    <input
+                                        id="booking-leadSourceDetails"
+                                        name="leadSourceDetails"
+                                        type="text"
+                                        placeholder={getLeadSourcePlaceholder(formData.leadSource)}
+                                        value={formData.leadSourceDetails}
+                                        onChange={handleChange}
+                                        disabled={isLoading}
+                                        className="intake-input"
+                                    />
+                                )}
                             </div>
                         </div>
 
-                        <label
-                            htmlFor="booking-confirm-duplicate"
-                            className="intake-duplicate-confirm"
-                        >
-                            <input
-                                id="booking-confirm-duplicate"
-                                type="checkbox"
-                                checked={duplicateConfirmed}
-                                onChange={(e) => setDuplicateConfirmed(e.target.checked)}
-                                disabled={isLoading}
-                                className="intake-checkbox"
-                            />
-                            <span>
-                                I verified this is a separate event — create new booking anyway.
-                            </span>
-                        </label>
-                    </div>
-                )}
-
-
-                {/* Row 3: Attribution */}
-                <div className="intake-row-2col">
-                    <div>
-                        <label htmlFor="booking-leadSource" className="intake-label">
-                            Lead Source <span className="intake-label-required">*</span>
-                        </label>
-                        <select
-                            id="booking-leadSource"
-                            name="leadSource"
-                            required
-                            value={formData.leadSource}
-                            onChange={handleChange}
-                            disabled={isLoading}
-                            className="intake-select"
-                        >
-                            <option value="">Select one...</option>
-                            {LEAD_SOURCE_OPTIONS.map((option) => (
-                                <option key={option} value={option}>
-                                    {option}
-                                </option>
-                            ))}
-                        </select>
-                    </div>
-
-                    <div>
-                        <label htmlFor="booking-leadSourceDetails" className="intake-label">
-                            {isSocialMedia ? (
-                                <>
-                                    Social Platform <span className="intake-label-required">*</span>
-                                </>
-                            ) : (
-                                <>
-                                    Source Details <span className="intake-label-optional">(Optional)</span>
-                                </>
+                        {/* Row 4: Event Notes / Natural Language Message */}
+                        <div>
+                            <label htmlFor="booking-message" className="intake-label">
+                                Event Notes / Client Message <span className="intake-label-required">*</span>
+                            </label>
+                            {isConversionMode && (
+                                <div className="intake-conversion-reminder" role="note">
+                                    <AlertCircle className="intake-conversion-reminder-icon" />
+                                    <span>
+                                        Verify that <strong>event title, date, time, venue, guest count, and show type</strong> are included below before submitting—Gemini parses this box to build the booking.
+                                    </span>
+                                </div>
                             )}
-                        </label>
-                        {isSocialMedia ? (
-                            <select
-                                id="booking-leadSourceDetails"
-                                name="leadSourceDetails"
+                            <textarea
+                                id="booking-message"
+                                name="message"
+                                rows={3}
                                 required
-                                value={formData.leadSourceDetails}
+                                placeholder="Summarize the event (e.g., Corporate holiday party for 60 guests on Dec 12 at 7 PM in La Jolla)..."
+                                value={formData.message}
                                 onChange={handleChange}
                                 disabled={isLoading}
-                                className="intake-select"
-                            >
-                                <option value="">Select platform...</option>
-                                {SOCIAL_PLATFORM_OPTIONS.map((platform) => (
-                                    <option key={platform} value={platform}>
-                                        {platform}
-                                    </option>
-                                ))}
-                            </select>
-                        ) : (
-                            <input
-                                id="booking-leadSourceDetails"
-                                name="leadSourceDetails"
-                                type="text"
-                                placeholder={getLeadSourcePlaceholder(formData.leadSource)}
-                                value={formData.leadSourceDetails}
-                                onChange={handleChange}
-                                disabled={isLoading}
-                                className="intake-input"
+                                className={`intake-textarea ${isConversionMode
+                                    ? 'intake-textarea--conversion'
+                                    : 'intake-textarea--compact'
+                                    }`}
                             />
+
+                        </div>
+
+
+                        {/* Already Replied Toggle (hidden in conversion mode; assumed true) */}
+                        {!isConversionMode && (
+                            <label
+                                htmlFor="booking-alreadyReplied"
+                                className="intake-checkbox-row intake-checkbox-row--compact"
+                            >
+                                <input
+                                    id="booking-alreadyReplied"
+                                    type="checkbox"
+                                    name="alreadyReplied"
+                                    checked={formData.alreadyReplied}
+                                    onChange={handleChange}
+                                    disabled={isLoading}
+                                    className="intake-checkbox"
+                                />
+                                <div>
+                                    <span className="block text-xs font-semibold text-white">
+                                        Already replied to this client directly
+                                    </span>
+                                    <span className="block text-[11px] text-gray-400">
+                                        Sends Booking ID summary without a duplicate opener.
+                                    </span>
+                                </div>
+                            </label>
                         )}
+
+
                     </div>
                 </div>
 
-                {/* Row 4: Event Notes / Natural Language Message */}
-                <div>
-                    <label htmlFor="booking-message" className="intake-label">
-                        Event Notes / Client Message <span className="intake-label-required">*</span>
-                    </label>
-                    {isConversionMode && (
-                        <div className="intake-conversion-reminder" role="note">
-                            <AlertCircle className="intake-conversion-reminder-icon" />
+                {/* Pinned Footer: Submit Button + Status Alerts */}
+                <div className="lead-intake-footer">
+                    <button
+                        type="submit"
+                        disabled={isSubmitDisabled}
+                        className="gold-button lead-intake-submit"
+                    >
+                        <span>
+                            {isLoading
+                                ? 'Processing with Gemini...'
+                                : isConversionMode
+                                    ? 'Create Booking & Convert Lead'
+                                    : 'Log Booking Request'}
+                        </span>
+                        {!isLoading && <Send className="lead-btn-icon" />}
+                    </button>
+
+                    {status === 'success' && (
+                        <div className="intake-alert intake-alert--success" role="status">
+                            <CheckCircle2 className="lead-alert-icon" />
                             <span>
-                                Verify that <strong>event title, date, time, venue, guest count, and show type</strong> are included below before submitting—Gemini parses this box to build the booking.
+                                {responseMsg} <strong>Booking ID:</strong> {bookingId}
                             </span>
                         </div>
                     )}
-                    <textarea
-                        id="booking-message"
-                        name="message"
-                        rows={3}
-                        required
-                        placeholder="Summarize the event (e.g., Corporate holiday party for 60 guests on Dec 12 at 7 PM in La Jolla)..."
-                        value={formData.message}
-                        onChange={handleChange}
-                        disabled={isLoading}
-                        className={`intake-textarea ${isConversionMode
-                            ? 'intake-textarea--conversion'
-                            : 'intake-textarea--compact'
-                            }`}
-                    />
 
-                </div>
-
-
-                {/* Already Replied Toggle (hidden in conversion mode; assumed true) */}
-                {!isConversionMode && (
-                    <label
-                        htmlFor="booking-alreadyReplied"
-                        className="intake-checkbox-row intake-checkbox-row--compact"
-                    >
-                        <input
-                            id="booking-alreadyReplied"
-                            type="checkbox"
-                            name="alreadyReplied"
-                            checked={formData.alreadyReplied}
-                            onChange={handleChange}
-                            disabled={isLoading}
-                            className="intake-checkbox"
-                        />
-                        <div>
-                            <span className="block text-xs font-semibold text-white">
-                                Already replied to this client directly
-                            </span>
-                            <span className="block text-[11px] text-gray-400">
-                                Sends Booking ID summary without a duplicate opener.
-                            </span>
+                    {status === 'error' && (
+                        <div className="intake-alert intake-alert--error" role="status">
+                            <AlertCircle className="lead-alert-icon" />
+                            <span>{responseMsg}</span>
                         </div>
-                    </label>
-                )}
-
-
-                <button
-                    type="submit"
-                    disabled={isSubmitDisabled}
-                    className="gold-button lead-intake-submit"
-                >
-                    <span>
-                        {isLoading
-                            ? 'Processing with Gemini...'
-                            : isConversionMode
-                                ? 'Create Booking & Convert Lead'
-                                : 'Log Booking Request'}
-                    </span>
-                    {!isLoading && <Send className="lead-btn-icon" />}
-                </button>
+                    )}
+                </div>
             </form>
-
-            {status === 'success' && (
-                <div className="intake-alert intake-alert--success" role="status">
-                    <CheckCircle2 className="lead-alert-icon" />
-                    <span>
-                        {responseMsg} <strong>Booking ID:</strong> {bookingId}
-                    </span>
-                </div>
-            )}
-
-            {status === 'error' && (
-                <div className="intake-alert intake-alert--error" role="status">
-                    <AlertCircle className="lead-alert-icon" />
-                    <span>{responseMsg}</span>
-                </div>
-            )}
         </div>
     );
 }

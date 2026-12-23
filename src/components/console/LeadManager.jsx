@@ -26,6 +26,7 @@ import {
 } from '../../constants/bookingOptions';
 import { updateLead, finalizeLeadConversion } from '../../services/leadService';
 import EventManualBookingIntake from './EventManualBookingIntake';
+import ClientStatusBadge from './ClientStatusBadge';
 
 /**
  * Formats Firestore Timestamps, ISO strings, or Date values in America/Los_Angeles
@@ -54,6 +55,7 @@ export default function LeadManager({
     env = 'test',
     onClose,
     onNavigateToRecord,
+    clientStatus = null,
 }) {
     const [formState, setFormState] = useState({
         firstName: '',
@@ -279,6 +281,12 @@ export default function LeadManager({
                     </h3>
                     <p className="lead-manager-identity">
                         <span className="lead-manager-identity-name">{leadFullName}</span>
+                        {clientStatus && (
+                            <>
+                                {' '}
+                                <ClientStatusBadge status={clientStatus} />
+                            </>
+                        )}
                         <span className="lead-manager-identity-sep">·</span>
                         <span className="lead-manager-code">{lead.leadId || lead.id}</span>
                     </p>

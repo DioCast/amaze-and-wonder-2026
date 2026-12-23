@@ -6,6 +6,7 @@ import {
   upsertClientFromContact,
   appendBookingToClient,
 } from '../../services/clientService';
+import ClientStatusBadge from './ClientStatusBadge';
 import {
   getAllowedBookingStatusOptions,
   getTicketStatusPillClass,
@@ -29,6 +30,7 @@ export default function EventManager({
   eventData,
   env = 'test',
   onNavigateToRecord,
+  clientStatus = null,
 }) {
 
   // 1. ALL State Hooks must go here at the very top (strictly before any early return)
@@ -219,12 +221,15 @@ export default function EventManager({
           <h3 className="forum lead-manager-title">
             Event <span className="section-heading-accent">Manager</span>
           </h3>
-          <p className="text-xs text-gray-300 truncate mt-1">
-            <span className="font-semibold text-white">
-              {[firstName, lastName].filter(Boolean).join(' ') || 'Client Name TBD'}
+          <p className="text-xs text-gray-300 mt-1 flex items-center gap-1.5 min-w-0">
+            <span className="inline-flex items-center gap-1 shrink-0">
+              <span className="font-semibold text-white">
+                {[firstName, lastName].filter(Boolean).join(' ') || 'Client Name TBD'}
+              </span>
+              <ClientStatusBadge status={clientStatus} />
             </span>
-            <span className="mx-1.5 text-gray-500">·</span>
-            <span>{eventTitle || 'Event Title TBD'}</span>
+            <span className="text-gray-500 shrink-0">·</span>
+            <span className="truncate min-w-0">{eventTitle || 'Event Title TBD'}</span>
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             <span className="status-pill status-pill--booking">

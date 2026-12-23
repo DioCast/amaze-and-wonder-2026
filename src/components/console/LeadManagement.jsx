@@ -2,6 +2,11 @@ import React, { useState, useEffect } from 'react';
 import LeadsPipeline from './LeadsPipeline';
 import LeadManualIntake from './LeadManualIntake';
 import LeadManager from './LeadManager';
+import {
+    subscribeToClients,
+    normalizeEmail,
+    normalizePhoneDigits,
+} from '../../services/clientService';
 
 export default function LeadManagement({
     env = 'test',
@@ -11,6 +16,49 @@ export default function LeadManagement({
 }) {
 
     const [selectedLead, setSelectedLead] = useState(null);
+
+    const [clientStatusLookup, setClientStatusLookup] = useState({
+        byId: {},
+        byEmail: {},
+        byPhone: {},
+    });
+
+    // Subscribe to Clients as the single source of truth for VIP / Do Not Book badges
+    useEffect(() => {
+        const unsubscribe = subscribeToClients(env, (clients) => {
+            const byId = {};
+            const byEmail = {};
+            const byPhone = {};
+
+            clients.forEach((c) => {
+                if (!c.status) return;
+                const idKey = c.clientId || c.id;
+                if (idKey) byId[idKey] = c.status;
+                if (c.email) byEmail[normalizeEmail(c.email)] = c.status;
+                if (c.phoneNormalized) byPhone[c.phoneNormalized] = c.status;
+            });
+
+            setClientStatusLookup({ byId, byEmail, byPhone });
+        });
+
+        return () => unsubscribe();
+    }, [env]);
+
+    const resolveLeadClientStatus = (lead) => {
+        if (!lead) return null;
+        if (lead.clientId && clientStatusLookup.byId[lead.clientId]) {
+            return clientStatusLookup.byId[lead.clientId];
+        }
+        const emailKey = normalizeEmail(lead.email);
+        if (emailKey && clientStatusLookup.byEmail[emailKey]) {
+            return clientStatusLookup.byEmail[emailKey];
+        }
+        const phoneKey = lead.phoneNormalized || normalizePhoneDigits(lead.phone);
+        if (phoneKey && clientStatusLookup.byPhone[phoneKey]) {
+            return clientStatusLookup.byPhone[phoneKey];
+        }
+        return null;
+    };
 
     useEffect(() => {
         setSelectedLead(null);
@@ -49,6 +97,7 @@ export default function LeadManagement({
                         onSelectLead={(lead) => setSelectedLead(lead)}
                         pendingRecordId={pendingRecordId}
                         onClearPendingTarget={onClearPendingTarget}
+                        resolveClientStatus={resolveLeadClientStatus}
                     />
                 </div>
 
@@ -60,6 +109,7 @@ export default function LeadManagement({
                             env={env}
                             onClose={() => setSelectedLead(null)}
                             onNavigateToRecord={onNavigateToRecord}
+                            clientStatus={resolveLeadClientStatus(selectedLead)}
                         />
                     ) : (
                         <LeadManualIntake env={env} />

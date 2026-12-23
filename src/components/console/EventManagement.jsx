@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import EventsPipeline from './EventsPipeline';
 import EventManualBookingIntake from './EventManualBookingIntake';
 import EventManager from './EventManager';
+import { subscribeToClients } from '../../services/clientService';
 
 export default function EventManagement({
     env = 'test',
@@ -10,6 +11,24 @@ export default function EventManagement({
     onNavigateToRecord,
 }) {
     const [selectedEvent, setSelectedEvent] = useState(null);
+
+    const [clientStatusMap, setClientStatusMap] = useState({});
+
+    // Subscribe to Clients as the single source of truth for VIP / Do Not Book badges
+    useEffect(() => {
+        const unsubscribe = subscribeToClients(env, (clients) => {
+            const nextMap = {};
+            clients.forEach((c) => {
+                const key = c.clientId || c.id;
+                if (key && c.status) {
+                    nextMap[key] = c.status;
+                }
+            });
+            setClientStatusMap(nextMap);
+        });
+
+        return () => unsubscribe();
+    }, [env]);
 
     // Clear the active selection whenever the environment toggles to prevent cross-env edits
     useEffect(() => {
@@ -50,6 +69,7 @@ export default function EventManagement({
                         onSelectEvent={(evt) => setSelectedEvent(evt)}
                         pendingRecordId={pendingRecordId}
                         onClearPendingTarget={onClearPendingTarget}
+                        clientStatusMap={clientStatusMap}
                     />
                 </div>
 
@@ -61,9 +81,17 @@ export default function EventManagement({
                             env={env}
                             onClose={() => setSelectedEvent(null)}
                             onNavigateToRecord={onNavigateToRecord}
+                            clientStatus={
+                                selectedEvent.clientId
+                                    ? clientStatusMap[selectedEvent.clientId]
+                                    : null
+                            }
                         />
                     ) : (
-                        <EventManualBookingIntake env={env} />
+                        <EventManualBookingIntake
+                            env={env}
+                            onNavigateToRecord={onNavigateToRecord}
+                        />
                     )}
                 </div>
             </div>
