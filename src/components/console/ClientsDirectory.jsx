@@ -10,8 +10,41 @@ import {
     AlertCircle,
 } from 'lucide-react';
 import { subscribeToClients } from '../../services/clientService';
+import { subscribeToEvents } from '../../services/eventService';
 
 const PAGE_SIZE = 5;
+
+// Status buckets matching ClientManager (Canceled/Rejected excluded from counts)
+const BOOKED_STATUSES = new Set(['Confirmed', 'Completed']);
+const PENDING_STATUSES = new Set(['New Inquiry', 'New Request']);
+const EXCLUDED_STATUSES = new Set(['Canceled', 'Rejected']);
+
+/**
+ * Computes { booked, inPipeline, pending } counts for a client's linked bookingIds.
+ */
+function getClientBookingStats(bookingIds, eventStatusById) {
+    let booked = 0;
+    let inPipeline = 0;
+    let pending = 0;
+
+    if (!Array.isArray(bookingIds)) return { booked, inPipeline, pending };
+
+    bookingIds.forEach((id) => {
+        if (!eventStatusById.has(id)) return;
+        const status = eventStatusById.get(id) || 'New Inquiry';
+        if (EXCLUDED_STATUSES.has(status)) return;
+        if (BOOKED_STATUSES.has(status)) {
+            booked += 1;
+        } else if (PENDING_STATUSES.has(status)) {
+            pending += 1;
+        } else {
+            inPipeline += 1;
+        }
+    });
+
+    return { booked, inPipeline, pending };
+}
+
 
 const FILTER_OPTIONS = [
     { id: 'all', label: 'All' },
@@ -47,6 +80,7 @@ export default function ClientsDirectory({
 }) {
 
     const [clients, setClients] = useState([]);
+    const [events, setEvents] = useState([]);
     const [loading, setLoading] = useState(true);
     const [errorMsg, setErrorMsg] = useState('');
     const [searchTerm, setSearchTerm] = useState('');
@@ -67,6 +101,20 @@ export default function ClientsDirectory({
                 setErrorMsg('Unable to load clients. Check Firestore permissions.');
                 setLoading(false);
             },
+        );
+
+        return () => unsubscribe();
+    }, [env]);
+
+    useEffect(() => {
+        const unsubscribe = subscribeToEvents(
+            (records) => {
+                setEvents(records);
+            },
+            () => {
+                setEvents([]);
+            },
+            env,
         );
 
         return () => unsubscribe();
@@ -116,14 +164,22 @@ export default function ClientsDirectory({
         onClearPendingTarget,
     ]);
 
+    const eventStatusById = useMemo(() => {
+        const map = new Map();
+        events.forEach((ev) => {
+            map.set(ev.id, ev.eventStatus || 'New Inquiry');
+        });
+        return map;
+    }, [events]);
+
     const filteredClients = useMemo(() => {
         const query = searchTerm.trim().toLowerCase();
 
         return clients.filter((client) => {
-            const bookingCount = Array.isArray(client.bookingIds) ? client.bookingIds.length : 0;
+            const { booked } = getClientBookingStats(client.bookingIds, eventStatusById);
             const status = client.status || 'Active';
 
-            if (activeFilter === 'repeat' && bookingCount < 2) return false;
+            if (activeFilter === 'repeat' && booked < 2) return false;
             if (activeFilter === 'vip' && status !== 'VIP') return false;
             if (activeFilter === 'dnb' && status !== 'Do Not Book') return false;
 
@@ -147,7 +203,7 @@ export default function ClientsDirectory({
 
             return haystack.includes(query);
         });
-    }, [clients, searchTerm, activeFilter]);
+    }, [clients, eventStatusById, searchTerm, activeFilter]);
 
     const totalPages = Math.max(1, Math.ceil(filteredClients.length / PAGE_SIZE));
     const safePage = Math.min(currentPage, totalPages);
@@ -248,7 +304,12 @@ export default function ClientsDirectory({
                         const fullName =
                             [client.firstName, client.lastName].filter(Boolean).join(' ') || 'Unnamed Client';
                         const status = client.status || 'Active';
-                        const bookingCount = Array.isArray(client.bookingIds) ? client.bookingIds.length : 0;
+                        const bookingStats = getClientBookingStats(
+                            client.bookingIds,
+                            eventStatusById,
+                        );
+                        const bookingLabel = `${bookingStats.booked} · ${bookingStats.inPipeline} · ${bookingStats.pending}`;
+                        const bookingTooltip = `Lifetime Bookings: ${bookingStats.booked} · ${bookingStats.inPipeline} In Pipeline · ${bookingStats.pending} Pending`;
                         const leadCount = Array.isArray(client.leadIds) ? client.leadIds.length : 0;
                         const isSelected = selectedClientId === client.id;
 
@@ -301,10 +362,10 @@ export default function ClientsDirectory({
                                     <div className="clients-row-counts">
                                         <span
                                             className="clients-count-chip clients-count-chip--bookings"
-                                            title="Lifetime Bookings"
+                                            title={bookingTooltip}
                                         >
                                             <CalendarCheck2 className="clients-count-chip-icon" />
-                                            <span>{bookingCount}</span>
+                                            <span>{bookingLabel}</span>
                                         </span>
                                         <span
                                             className="clients-count-chip"

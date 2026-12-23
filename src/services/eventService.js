@@ -11,6 +11,7 @@ import {
   arrayUnion,
 } from "firebase/firestore";
 import { db } from "../firebaseClient.js";
+import { normalizeEmail } from "./clientService.js";
 
 // Production and sandbox Firestore collection names
 const PROD_BOOKINGS_COLLECTION = "bookings";
@@ -23,6 +24,13 @@ const ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 // - "New Inquiry": Public site / AI intake submissions
 // - "New Request": Manual console bookings where alreadyReplied is false
 const TIER_ONE_STATUSES = new Set(["New Inquiry", "New Request"]);
+
+// Terminal booking statuses excluded from active duplicate-booking checks
+const TERMINAL_BOOKING_STATUSES = new Set([
+  "Completed",
+  "Rejected",
+  "Canceled",
+]);
 
 /**
  * Resolves the target Firestore bookings collection for the active environment.
@@ -250,4 +258,53 @@ export async function updateBooking(
   }
 
   await updateDoc(bookingRef, payload);
+}
+
+/**
+ * Looks up active (non-terminal) bookings for a contact by clientId and/or normalized email.
+ * Uses single-field equality queries (no composite index required) and deduplicates results.
+ *
+ * @param {"prod"|"test"} [env="prod"] - Target environment collection selector.
+ * @param {Object} lookup - Lookup criteria ({ clientId, email }).
+ * @returns {Promise<Array<Object>>} Active matching booking records, newest first.
+ */
+export async function findActiveBookingsByContact(
+  env = "prod",
+  { clientId = "", email = "" } = {},
+) {
+  const cleanClientId = (clientId || "").trim();
+  const cleanEmail = normalizeEmail(email);
+
+  if (!cleanClientId && !cleanEmail) {
+    return [];
+  }
+
+  const colRef = collection(db, getBookingsCollectionName(env));
+  const queries = [];
+
+  if (cleanClientId) {
+    queries.push(
+      getDocs(query(colRef, where("clientId", "==", cleanClientId))),
+    );
+  }
+  if (cleanEmail) {
+    queries.push(getDocs(query(colRef, where("email", "==", cleanEmail))));
+  }
+
+  const snapshots = await Promise.all(queries);
+  const byId = new Map();
+
+  snapshots.forEach((snap) => {
+    snap.docs.forEach((docSnap) => {
+      if (!byId.has(docSnap.id)) {
+        byId.set(docSnap.id, { id: docSnap.id, ...docSnap.data() });
+      }
+    });
+  });
+
+  return Array.from(byId.values())
+    .filter(
+      (booking) => !TERMINAL_BOOKING_STATUSES.has(booking.eventStatus || ""),
+    )
+    .sort((a, b) => getTimestampMs(b.createdAt) - getTimestampMs(a.createdAt));
 }

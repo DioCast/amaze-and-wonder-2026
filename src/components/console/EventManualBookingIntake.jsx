@@ -4,6 +4,8 @@ import {
     Send,
     CheckCircle2,
     AlertCircle,
+    UserCheck,
+    AlertTriangle,
 } from 'lucide-react';
 import {
     INTAKE_CHANNELS,
@@ -13,9 +15,13 @@ import {
 } from '../../constants/bookingOptions';
 import { submitBookingIntake } from '../../services/intakeService';
 import {
+    findClientByContact,
+    normalizeEmail,
+    normalizePhoneDigits,
     upsertClientFromContact,
     appendBookingToClient,
 } from '../../services/clientService';
+import { findActiveBookingsByContact } from '../../services/eventService';
 
 
 const DRAFT_STORAGE_KEY = 'manualBookingIntakeDraft';
@@ -81,6 +87,10 @@ export default function EventManualBookingIntake({
     const [status, setStatus] = useState('idle'); // idle | loading | success | error
     const [responseMsg, setResponseMsg] = useState('');
     const [bookingId, setBookingId] = useState('');
+    const [matchedClient, setMatchedClient] = useState(null);
+    const [activeBookings, setActiveBookings] = useState([]);
+    const [isCheckingMatch, setIsCheckingMatch] = useState(false);
+    const [duplicateConfirmed, setDuplicateConfirmed] = useState(false);
 
     // Re-hydrate if switching between leads in conversion mode
     useEffect(() => {
@@ -110,6 +120,56 @@ export default function EventManualBookingIntake({
         }
     }, [formData.message, isConversionMode]);
 
+    // Debounced live lookup for existing Client + active Bookings
+    useEffect(() => {
+        const cleanEmail = normalizeEmail(formData.email);
+        const cleanPhoneDigits = normalizePhoneDigits(formData.phone);
+        const hasValidEmail = cleanEmail.includes('@') && cleanEmail.includes('.');
+        const hasValidPhone = cleanPhoneDigits.length >= 10;
+
+        setDuplicateConfirmed(false);
+
+        if (!hasValidEmail && !hasValidPhone) {
+            setMatchedClient(null);
+            setActiveBookings([]);
+            setIsCheckingMatch(false);
+            return;
+        }
+
+        let isCancelled = false;
+        setIsCheckingMatch(true);
+
+        const timerId = setTimeout(async () => {
+            try {
+                const client = await findClientByContact(env, {
+                    email: hasValidEmail ? cleanEmail : '',
+                    phone: hasValidPhone ? formData.phone : '',
+                });
+
+                const bookings = await findActiveBookingsByContact(env, {
+                    clientId: client?.clientId || client?.id || '',
+                    email: hasValidEmail ? cleanEmail : '',
+                });
+
+                if (!isCancelled) {
+                    setMatchedClient(client);
+                    setActiveBookings(bookings);
+                }
+            } catch (err) {
+                console.error('Deduplication lookup failed:', err);
+            } finally {
+                if (!isCancelled) {
+                    setIsCheckingMatch(false);
+                }
+            }
+        }, 400);
+
+        return () => {
+            isCancelled = true;
+            clearTimeout(timerId);
+        };
+    }, [env, formData.email, formData.phone]);
+
     const handleChange = (e) => {
         const { name, value, type, checked } = e.target;
         const nextValue = type === 'checkbox' ? checked : value;
@@ -121,15 +181,34 @@ export default function EventManualBookingIntake({
         }));
     };
 
+    const handleAutoFillClient = () => {
+        if (!matchedClient) return;
+        setFormData((prev) => ({
+            ...prev,
+            firstName: matchedClient.firstName || prev.firstName,
+            lastName: matchedClient.lastName || prev.lastName,
+            email: matchedClient.email || prev.email,
+            phone: matchedClient.phone || prev.phone,
+            // Preserve Client's original first-touch source; default this new booking to Returning Client if blank
+            leadSource: prev.leadSource || 'Returning Client',
+        }));
+    };
+
     const isLoading = status === 'loading';
     const isSocialMedia = formData.leadSource === 'Social Media';
     const isSocialPlatformMissing = isSocialMedia && !formData.leadSourceDetails;
+    const hasUnconfirmedDuplicate =
+        activeBookings.length > 0 && !duplicateConfirmed;
+
     const isSubmitDisabled =
         isLoading ||
+        isCheckingMatch ||
         !formData.email.trim() ||
         !formData.leadSource ||
         isSocialPlatformMissing ||
-        !formData.message.trim();
+        !formData.message.trim() ||
+        hasUnconfirmedDuplicate;
+
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -157,13 +236,15 @@ export default function EventManualBookingIntake({
         };
 
         try {
-            // Client-first gate: resolve/create Client ID before calling the Cloud Function
-            // whenever the booking enters at "Contacted" (Lead Conversion or Already Replied).
-            let resolvedClientId = null;
+            // Client-first gate: link an existing matched client immediately (even on "New Request"),
+            // and only upsert/create a new Client record when entering at "Contacted" (Lead Conversion 
+            // or Already Replied).
+            let resolvedClientId = matchedClient?.clientId || matchedClient?.id || null;
             if (effectiveAlreadyReplied) {
                 const clientRecord = await upsertClientFromContact(env, cleanContact);
                 resolvedClientId = clientRecord.clientId;
             }
+
 
             const payload = {
                 env,
@@ -198,6 +279,9 @@ export default function EventManualBookingIntake({
             setBookingId(newBookingId);
             setResponseMsg('Booking request logged and added to the Events Pipeline.');
             setFormData(INITIAL_FORM_STATE);
+            setMatchedClient(null);
+            setActiveBookings([]);
+            setDuplicateConfirmed(false);
             localStorage.removeItem(DRAFT_STORAGE_KEY);
         } catch (error) {
             setStatus('error');
@@ -327,6 +411,106 @@ export default function EventManualBookingIntake({
                         />
                     </div>
                 </div>
+
+                {/* Live Client Match & Duplicate Booking Guard */}
+                {isCheckingMatch && (
+                    <div className="intake-match-checking" role="status">
+                        Checking existing clients & active bookings...
+                    </div>
+                )}
+
+                {!isCheckingMatch && matchedClient && (
+                    <div
+                        className={`intake-client-match ${matchedClient.status === 'Do Not Book'
+                            ? 'intake-client-match--danger'
+                            : ''
+                            }`}
+                        role="status"
+                    >
+                        <div className="intake-client-match-info">
+                            <UserCheck className="intake-match-icon" />
+                            <div>
+                                <div className="intake-client-match-title">
+                                    <span>Existing Client:</span>{' '}
+                                    <strong>
+                                        {matchedClient.clientId || matchedClient.id}
+                                    </strong>
+                                    {matchedClient.status &&
+                                        matchedClient.status !== 'Active' && (
+                                            <span
+                                                className={`intake-client-status-tag ${matchedClient.status === 'VIP'
+                                                    ? 'intake-client-status-tag--vip'
+                                                    : 'intake-client-status-tag--dnb'
+                                                    }`}
+                                            >
+                                                {matchedClient.status}
+                                            </span>
+                                        )}
+                                </div>
+                                <div className="intake-client-match-sub">
+                                    {[matchedClient.firstName, matchedClient.lastName]
+                                        .filter(Boolean)
+                                        .join(' ') || matchedClient.email}
+                                    {matchedClient.leadSource
+                                        ? ` · Original Source: ${matchedClient.leadSource}`
+                                        : ''}
+                                </div>
+                            </div>
+                        </div>
+
+                        {!isConversionMode && (
+                            <button
+                                type="button"
+                                onClick={handleAutoFillClient}
+                                disabled={isLoading}
+                                className="intake-autofill-btn"
+                            >
+                                Auto-fill
+                            </button>
+                        )}
+                    </div>
+                )}
+
+                {!isCheckingMatch && activeBookings.length > 0 && (
+                    <div className="intake-duplicate-warning" role="alert">
+                        <div className="intake-duplicate-header">
+                            <AlertTriangle className="intake-duplicate-icon" />
+                            <div>
+                                <span className="intake-duplicate-title">
+                                    Active Booking{activeBookings.length > 1 ? 's' : ''} Found for This Contact
+                                </span>
+                                <ul className="intake-duplicate-list">
+                                    {activeBookings.slice(0, 3).map((b) => (
+                                        <li key={b.id}>
+                                            <strong>{b.id}</strong>
+                                            {b.eventDate ? ` · ${b.eventDate}` : ' · Date TBD'}
+                                            {b.eventTitle ? ` · ${b.eventTitle}` : ''}
+                                            {b.eventStatus ? ` (${b.eventStatus})` : ''}
+                                        </li>
+                                    ))}
+                                </ul>
+                            </div>
+                        </div>
+
+                        <label
+                            htmlFor="booking-confirm-duplicate"
+                            className="intake-duplicate-confirm"
+                        >
+                            <input
+                                id="booking-confirm-duplicate"
+                                type="checkbox"
+                                checked={duplicateConfirmed}
+                                onChange={(e) => setDuplicateConfirmed(e.target.checked)}
+                                disabled={isLoading}
+                                className="intake-checkbox"
+                            />
+                            <span>
+                                I verified this is a separate event — create new booking anyway.
+                            </span>
+                        </label>
+                    </div>
+                )}
+
 
                 {/* Row 3: Attribution */}
                 <div className="intake-row-2col">

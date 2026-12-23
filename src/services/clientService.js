@@ -72,11 +72,19 @@ export function generateClientId() {
 
 /**
  * Normalizes an email address for deterministic lookup and deduplication.
- * @param {string} rawEmail Input email address.
- * @returns {string} Trimmed lowercase email.
+ * Extracts the bare email address if a full sender header is pasted
+ * (e.g., "Alex Rivera <Alex@Example.com>" -> "alex@example.com").
+ * @param {string} rawEmail Input email address or sender header.
+ * @returns {string} Trimmed lowercase bare email address.
  */
 export function normalizeEmail(rawEmail) {
-  return (rawEmail || "").trim().toLowerCase();
+  const trimmed = (rawEmail || "").trim();
+  if (!trimmed) return "";
+
+  const angleBracketMatch = trimmed.match(/<([^<>]+)>/);
+  const extracted = angleBracketMatch ? angleBracketMatch[1] : trimmed;
+
+  return extracted.trim().toLowerCase();
 }
 
 /**

@@ -29,6 +29,12 @@ const LEAD_SOURCE_OPTIONS = [
   'Other',
 ];
 
+// Status buckets for the Lifetime Bookings summary
+const BOOKED_STATUSES = new Set(['Confirmed', 'Completed']);
+const PENDING_STATUSES = new Set(['New Inquiry', 'New Request']);
+const EXCLUDED_STATUSES = new Set(['Canceled', 'Rejected']);
+
+
 /**
  * Formats a Firestore Timestamp into a compact Pacific local date/time string.
  */
@@ -183,6 +189,26 @@ export default function ClientManager({
   }, [client, draft]);
 
   if (!client) return null;
+
+  const bookingStats = useMemo(() => {
+    let booked = 0;
+    let inPipeline = 0;
+    let pending = 0;
+
+    linkedBookings.forEach((bk) => {
+      const status = bk.eventStatus || 'New Inquiry';
+      if (EXCLUDED_STATUSES.has(status)) return;
+      if (BOOKED_STATUSES.has(status)) {
+        booked += 1;
+      } else if (PENDING_STATUSES.has(status)) {
+        pending += 1;
+      } else {
+        inPipeline += 1;
+      }
+    });
+
+    return { booked, inPipeline, pending };
+  }, [linkedBookings]);
 
   const fullName =
     [client.firstName, client.lastName].filter(Boolean).join(' ') || 'Unnamed Client';
@@ -451,7 +477,11 @@ export default function ClientManager({
         <div className="lead-manager-panel">
           <h4 className="client-history-heading">
             <CalendarCheck2 className="client-history-icon" />
-            <span>Lifetime Bookings ({linkedBookings.length})</span>
+            <span>
+              Lifetime Bookings: {bookingStats.booked}
+              {bookingStats.inPipeline > 0 ? ` · ${bookingStats.inPipeline} In Pipeline` : ''}
+              {bookingStats.pending > 0 ? ` · ${bookingStats.pending} Pending` : ''}
+            </span>
           </h4>
 
           {historyLoading ? (

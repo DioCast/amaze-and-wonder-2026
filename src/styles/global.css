@@ -833,6 +833,152 @@ body {
   }
 }
 
+/* Live Client Match & Duplicate Booking Guard */
+.intake-match-checking {
+  font-size: 0.75rem;
+  color: #9ca3af;
+  font-style: italic;
+}
+
+.intake-client-match {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: 0.5rem;
+  border: 1px solid rgba(234, 179, 8, 0.35);
+  background: rgba(234, 179, 8, 0.08);
+  font-size: 0.8rem;
+}
+
+.intake-client-match--danger {
+  border-color: rgba(239, 68, 68, 0.55);
+  background: rgba(239, 68, 68, 0.12);
+}
+
+.intake-client-match-info {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.intake-match-icon {
+  width: 1rem;
+  height: 1rem;
+  color: #eab308;
+  flex-shrink: 0;
+  margin-top: 0.125rem;
+}
+
+.intake-client-match--danger .intake-match-icon {
+  color: #f87171;
+}
+
+.intake-client-match-title {
+  color: #f3f4f6;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.intake-client-match-sub {
+  font-size: 0.72rem;
+  color: #9ca3af;
+  margin-top: 0.15rem;
+}
+
+.intake-client-status-tag {
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 0.1rem 0.45rem;
+  border-radius: 9999px;
+}
+
+.intake-client-status-tag--vip {
+  background: rgba(234, 179, 8, 0.2);
+  color: #facc15;
+  border: 1px solid rgba(234, 179, 8, 0.45);
+}
+
+.intake-client-status-tag--dnb {
+  background: rgba(239, 68, 68, 0.2);
+  color: #fca5a5;
+  border: 1px solid rgba(239, 68, 68, 0.5);
+}
+
+.intake-autofill-btn {
+  flex-shrink: 0;
+  padding: 0.35rem 0.7rem;
+  border-radius: 0.375rem;
+  border: 1px solid rgba(234, 179, 8, 0.5);
+  background: rgba(234, 179, 8, 0.15);
+  color: #fde047;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.intake-autofill-btn:hover:not(:disabled) {
+  background: rgba(234, 179, 8, 0.28);
+}
+
+.intake-duplicate-warning {
+  padding: 0.75rem 0.85rem;
+  border-radius: 0.5rem;
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  background: rgba(245, 158, 11, 0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.intake-duplicate-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+}
+
+.intake-duplicate-icon {
+  width: 1rem;
+  height: 1rem;
+  color: #fbbf24;
+  flex-shrink: 0;
+  margin-top: 0.125rem;
+}
+
+.intake-duplicate-title {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #fde68a;
+}
+
+.intake-duplicate-list {
+  margin: 0.3rem 0 0;
+  padding-left: 1rem;
+  font-size: 0.75rem;
+  color: #e5e7eb;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.intake-duplicate-confirm {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+  color: #fef3c7;
+  cursor: pointer;
+  padding-top: 0.35rem;
+  border-top: 1px solid rgba(245, 158, 11, 0.25);
+}
 
 /* ==========================================================================
    [06] SHARED DRAWER & MANAGER FORM CONTROLS
