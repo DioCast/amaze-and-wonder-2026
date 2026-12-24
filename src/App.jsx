@@ -1,6 +1,15 @@
-import React from 'react';
+import React, { lazy, Suspense } from 'react';
 import MainSite from './components/main/MainSite';
-import ManagementConsole from './components/console/ManagementConsole';
+
+const ManagementConsole = lazy(() =>
+  import('./components/console/ManagementConsole')
+);
+
+const ConsoleLoadingFallback = (
+  <div className="min-h-screen bg-[#121212] text-gray-300 flex items-center justify-center text-sm">
+    Loading Management Console...
+  </div>
+);
 
 export default function App() {
   const queryParams = new URLSearchParams(window.location.search);
@@ -8,12 +17,12 @@ export default function App() {
   const isBetaRoute = queryParams.get('beta') === 'active';
   const isGreenroomRoute = normalizedPath === '/greenroom';
 
-  if (isBetaRoute) {
-    return <ManagementConsole env="test" />;
-  }
-
-  if (isGreenroomRoute) {
-    return <ManagementConsole env="prod" />;
+  if (isBetaRoute || isGreenroomRoute) {
+    return (
+      <Suspense fallback={ConsoleLoadingFallback}>
+        <ManagementConsole env={isBetaRoute ? 'test' : 'prod'} />
+      </Suspense>
+    );
   }
 
   return <MainSite />;

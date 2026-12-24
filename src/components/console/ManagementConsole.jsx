@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
 import {
     ArrowUp,
+    Home,
     CalendarDays,
     MessageSquare,
     Users,
@@ -11,6 +12,7 @@ import {
     Menu,
     X,
 } from 'lucide-react';
+import DashboardOverview from './dashboard/DashboardOverview';
 import { auth } from '../../firebaseClient';
 import AdminLogin from './AdminLogin';
 import SitePreviews from './SitePreviews';
@@ -25,6 +27,7 @@ const LOGOUT_DELAY_MS = 1 * 60 * 1000; // 60-second grace window after warning
 const BACK_TO_TOP_THRESHOLD_PX = 300;
 const RAIL_COLLAPSED_STORAGE_KEY = 'aw_console_rail_collapsed';
 const NAV_ITEMS = [
+    { id: 'dashboard', label: 'Overview', icon: Home },
     { id: 'events', label: 'Events', icon: CalendarDays },
     { id: 'leads', label: 'Leads', icon: MessageSquare },
     { id: 'clients', label: 'Clients', icon: Users },
@@ -42,7 +45,7 @@ export default function ManagementConsole({ env = 'test' }) {
     const [loading, setLoading] = useState(true);
     const [showIdleWarning, setShowIdleWarning] = useState(false);
     const [showBackToTop, setShowBackToTop] = useState(false);
-    const [activeSection, setActiveSection] = useState('events');
+    const [activeSection, setActiveSection] = useState('dashboard');
     // Cross-module deep-link handoff: { section: 'events' | 'leads' | 'clients', recordId: string } | null
     const [pendingTarget, setPendingTarget] = useState(null);
     const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -359,6 +362,17 @@ export default function ManagementConsole({ env = 'test' }) {
 
                             {/* Active Module Stage (div avoids public-site section button rules) */}
                             <div className="console-stage">
+                                {activeSection === 'dashboard' && (
+                                    <div className="console-section-card">
+                                        <DashboardOverview
+                                            env={env}
+                                            onSelectSection={handleSelectSection}
+                                            onNavigateToRecord={handleNavigateToRecord}
+                                        />
+                                    </div>
+                                )}
+
+
                                 {activeSection === 'events' && (
                                     <div className="console-section-card">
                                         <EventManagement
