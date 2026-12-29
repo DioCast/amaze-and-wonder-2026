@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
     getTicketStatusPillClass,
     shouldShowPublicTicketBadge,
@@ -7,6 +7,8 @@ import {
     resolveInitialIsTicketed,
     resolveInitialTicketStatus,
 } from '../../utils/bookingAudit';
+
+const DEFAULT_EVENT_IMAGE = '/images/placeholder.png';
 
 /**
  * Formats an upcoming event's date and optional 24-hour time string
@@ -71,6 +73,26 @@ export default function EventCard({ event, variant = 'upcoming' }) {
         ticketPrice,
     } = event;
 
+    const normalizedImageURL =
+        typeof imageURL === 'string' ? imageURL.trim() : '';
+    const [imgSrc, setImgSrc] = useState(
+        normalizedImageURL || DEFAULT_EVENT_IMAGE,
+    );
+    const [imageFailed, setImageFailed] = useState(false);
+
+    useEffect(() => {
+        setImgSrc(normalizedImageURL || DEFAULT_EVENT_IMAGE);
+        setImageFailed(false);
+    }, [event?.id, normalizedImageURL]);
+
+    const handleImageError = () => {
+        if (imgSrc !== DEFAULT_EVENT_IMAGE) {
+            setImgSrc(DEFAULT_EVENT_IMAGE);
+            return;
+        }
+        setImageFailed(true);
+    };
+
     // Hydrate ticketing status consistently with EventsPipeline and EventManager
     const isTicketed = resolveInitialIsTicketed(event);
     const ticketStatus = isTicketed
@@ -103,10 +125,11 @@ export default function EventCard({ event, variant = 'upcoming' }) {
                 className={`w-full ${isPast ? 'aspect-[4/3]' : 'aspect-[16/9]'
                     } bg-[#1a1a1a] relative shrink-0`}
             >
-                {imageURL ? (
+                {!imageFailed ? (
                     <img
-                        src={imageURL}
+                        src={imgSrc}
                         alt={eventTitle || 'Event image'}
+                        onError={handleImageError}
                         className="absolute inset-0 w-full h-full object-cover"
                     />
                 ) : (

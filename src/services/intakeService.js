@@ -16,6 +16,8 @@ const GENERAL_INQUIRY_URL =
   import.meta.env.VITE_GENERAL_INQUIRY_URL ||
   "https://us-west2-amaze-and-wonder-2026.cloudfunctions.net/processGeneralInquiry";
 
+const DEFAULT_BOOKING_IMAGE_URL = "/images/placeholder.png";
+
 /**
  * Normalizes the target environment to "test" or "prod".
  * @param {*} rawEnv Optional environment indicator.
@@ -86,6 +88,7 @@ export function submitBookingIntake(payload = {}) {
   return postJson(BOOKING_INTAKE_URL, {
     ...payload,
     env: resolveEnv(payload.env),
+    imageURL: payload.imageURL || DEFAULT_BOOKING_IMAGE_URL,
   });
 }
 
