@@ -9,8 +9,8 @@ import {
     Sparkles,
     AlertCircle,
 } from 'lucide-react';
-import { subscribeToClients } from '../../services/clientService';
-import { subscribeToEvents } from '../../services/eventService';
+import { subscribeToClients } from '../../../services/clientService';
+import { subscribeToEvents } from '../../../services/eventService';
 
 const PAGE_SIZE = 5;
 

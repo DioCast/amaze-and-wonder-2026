@@ -12,11 +12,11 @@ import {
   UserCheck,
   ArrowUpRight,
 } from 'lucide-react';
-import { db } from '../../firebaseClient';
+import { db } from '../../../firebaseClient';
 import {
   CLIENT_STATUS_OPTIONS,
   updateClientRecord,
-} from '../../services/clientService';
+} from '../../../services/clientService';
 
 const LEAD_SOURCE_OPTIONS = [
   'Word of Mouth / Referral',

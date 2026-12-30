@@ -12,7 +12,7 @@ import {
     isValidAdminEmail,
     subscribeToNotificationSettings,
     saveAdminNotificationEmails,
-} from '../../services/settingsService';
+} from '../../../services/settingsService';
 
 /**
  * Formats a Firestore Timestamp into a compact local date/time string.

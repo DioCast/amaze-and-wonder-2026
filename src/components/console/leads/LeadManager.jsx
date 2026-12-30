@@ -7,26 +7,26 @@ import {
     AlertCircle,
     ArrowUpRight,
 } from 'lucide-react';
-import { auth } from '../../firebaseClient';
+import { auth } from '../../../firebaseClient';
 import {
     resolveActiveUserName,
     createAuditHistoryEntry,
-} from '../../utils/auditUtils';
-import { buildLeadAudit } from '../../utils/leadAudit';
+} from '../../../utils/auditUtils';
+import { buildLeadAudit } from '../../../utils/leadAudit';
 import {
     LEAD_CLOSED_REASONS,
     getAllowedLeadStatusOptions,
     getLeadStatusPillClass,
     normalizeLeadStatus,
-} from '../../constants/leadOptions';
+} from '../../../constants/leadOptions';
 import {
     LEAD_SOURCE_OPTIONS,
     SOCIAL_PLATFORM_OPTIONS,
     getLeadSourcePlaceholder,
-} from '../../constants/bookingOptions';
-import { updateLead, finalizeLeadConversion } from '../../services/leadService';
-import EventManualBookingIntake from './EventManualBookingIntake';
-import ClientStatusBadge from './ClientStatusBadge';
+} from '../../../constants/bookingOptions';
+import { updateLead, finalizeLeadConversion } from '../../../services/leadService';
+import EventManualBookingIntake from '../events/EventManualBookingIntake';
+import ClientStatusBadge from '../shared/ClientStatusBadge';
 
 /**
  * Formats Firestore Timestamps, ISO strings, or Date values in America/Los_Angeles

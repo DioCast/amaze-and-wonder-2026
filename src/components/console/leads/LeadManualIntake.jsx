@@ -4,8 +4,8 @@ import {
     LEAD_SOURCE_OPTIONS,
     SOCIAL_PLATFORM_OPTIONS,
     getLeadSourcePlaceholder,
-} from '../../constants/bookingOptions';
-import { createManualLead } from '../../services/leadService';
+} from '../../../constants/bookingOptions';
+import { createManualLead } from '../../../services/leadService';
 
 const INITIAL_FORM_STATE = {
     firstName: '',

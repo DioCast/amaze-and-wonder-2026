@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import EventsPipeline from './EventsPipeline';
 import EventManualBookingIntake from './EventManualBookingIntake';
 import EventManager from './EventManager';
-import { subscribeToClients } from '../../services/clientService';
+import { subscribeToClients } from '../../../services/clientService';
 
 export default function EventManagement({
     env = 'test',

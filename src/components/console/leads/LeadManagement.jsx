@@ -6,7 +6,7 @@ import {
     subscribeToClients,
     normalizeEmail,
     normalizePhoneDigits,
-} from '../../services/clientService';
+} from '../../../services/clientService';
 
 export default function LeadManagement({
     env = 'test',

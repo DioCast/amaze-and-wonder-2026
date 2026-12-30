@@ -1,5 +1,5 @@
 import React from 'react';
-import { TICKET_STATUS_OPTIONS } from '../../constants/bookingOptions';
+import { TICKET_STATUS_OPTIONS } from '../../../constants/bookingOptions';
 
 export default function EventOtherDetails({
     imageURL, setImageURL,

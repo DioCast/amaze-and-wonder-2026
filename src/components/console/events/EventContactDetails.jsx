@@ -4,7 +4,7 @@ import {
     LEAD_SOURCE_OPTIONS,
     SOCIAL_PLATFORM_OPTIONS,
     formatIntakeChannel,
-} from '../../constants/bookingOptions';
+} from '../../../constants/bookingOptions';
 
 export default function EventContactDetails({
     bookingId = '',

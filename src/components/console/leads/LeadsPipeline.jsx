@@ -1,9 +1,13 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Search } from 'lucide-react';
-import { subscribeToLeads } from '../../services/leadService';
-import { getLeadStatusPillClass } from '../../constants/leadOptions';
-import { exportLeadsToCsv } from '../../utils/leadCsvExport';
-import ClientStatusBadge from './ClientStatusBadge';
+import { subscribeToLeads } from '../../../services/leadService';
+import { getLeadStatusPillClass } from '../../../constants/leadOptions';
+import {
+    exportLeadsToCsv,
+    LEAD_CSV_COLUMN_META,
+} from '../../../utils/leadsCsvExport';
+import CsvColumnPickerModal from '../shared/CsvColumnPickerModal';
+import ClientStatusBadge from '../shared/ClientStatusBadge';
 
 const PAGE_SIZE = 5;
 
@@ -42,6 +46,8 @@ export default function LeadsPipeline({
     const [searchTerm, setSearchTerm] = useState('');
     const [activeFilter, setActiveFilter] = useState('all');
     const [page, setPage] = useState(1);
+    // Controls the export-time column picker modal for the filtered leads list
+    const [isCsvPickerOpen, setIsCsvPickerOpen] = useState(false);
 
     useEffect(() => {
         setLoading(true);
@@ -159,10 +165,19 @@ export default function LeadsPipeline({
         [totalPages],
     );
 
-    const handleExportCsv = () => {
+    // Open the CSV column picker instead of downloading immediately
+    const handleOpenCsvPicker = () => {
         if (filteredLeads.length === 0) return;
-        exportLeadsToCsv(filteredLeads, env);
+        setIsCsvPickerOpen(true);
     };
+
+    // Serialize only the columns and BOM preference chosen in the picker modal
+    const handleConfirmCsvExport = ({ selectedKeys, includeBom }) => {
+        setIsCsvPickerOpen(false);
+        if (filteredLeads.length === 0) return;
+        exportLeadsToCsv(filteredLeads, env, { selectedKeys, includeBom });
+    };
+
 
     const rangeStart = filteredLeads.length === 0 ? 0 : (safePage - 1) * PAGE_SIZE + 1;
     const rangeEnd = Math.min(safePage * PAGE_SIZE, filteredLeads.length);
@@ -181,13 +196,13 @@ export default function LeadsPipeline({
 
                 <button
                     type="button"
-                    onClick={handleExportCsv}
+                    onClick={handleOpenCsvPicker}
                     disabled={filteredLeads.length === 0}
                     className="btn-console-action"
                     title={
                         filteredLeads.length === 0
                             ? 'No leads available to export'
-                            : `Export ${filteredLeads.length} lead records to CSV`
+                            : `Choose columns and export ${filteredLeads.length} lead records to CSV`
                     }
                 >
                     Export CSV
@@ -327,6 +342,19 @@ export default function LeadsPipeline({
                     </button>
                 </div>
             </div>
+
+            {/* Export-time column picker scoped to the currently filtered leads */}
+            <CsvColumnPickerModal
+                isOpen={isCsvPickerOpen}
+                title="Export Leads CSV"
+                subtitle={`Exporting ${filteredLeads.length} filtered ${filteredLeads.length === 1 ? 'lead' : 'leads'
+                    } (${env.toUpperCase()}).`}
+                columnMeta={LEAD_CSV_COLUMN_META}
+                storageKey={`aw_leads_csv_columns_${env}`}
+                defaultIncludeBom={true}
+                onClose={() => setIsCsvPickerOpen(false)}
+                onConfirm={handleConfirmCsvExport}
+            />
         </div>
     );
 }

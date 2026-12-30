@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import EventsGrid from '../shared/EventsGrid';
-import MainContactForm from '../main/MainContactForm';
+import EventsGrid from '../../shared/EventsGrid';
+import MainContactForm from '../../main/MainContactForm';
 
 const PREVIEW_TABS = [
     { id: 'shows', label: 'Shows Grid' },

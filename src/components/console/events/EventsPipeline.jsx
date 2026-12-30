@@ -1,13 +1,17 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Search } from 'lucide-react';
-import { subscribeToEvents } from '../../services/eventService';
-import { getTicketStatusPillClass } from '../../constants/bookingOptions';
+import { subscribeToEvents } from '../../../services/eventService';
+import { getTicketStatusPillClass } from '../../../constants/bookingOptions';
 import {
   resolveInitialIsTicketed,
   resolveInitialTicketStatus,
-} from '../../utils/bookingAudit';
-import { exportBookingsToCsv } from '../../utils/csvExport';
-import ClientStatusBadge from './ClientStatusBadge';
+} from '../../../utils/bookingAudit';
+import {
+  exportBookingsToCsv,
+  BOOKING_CSV_COLUMN_META,
+} from '../../../utils/eventsCsvExport';
+import CsvColumnPickerModal from '../shared/CsvColumnPickerModal';
+import ClientStatusBadge from '../shared/ClientStatusBadge';
 
 const PAGE_SIZE = 5;
 
@@ -35,6 +39,10 @@ export default function EventsPipeline({
   const [searchTerm, setSearchTerm] = useState('');
   const [activeFilter, setActiveFilter] = useState('all');
   const [page, setPage] = useState(1);
+  // Controls the export-time column picker modal for the filtered events list
+  const [isCsvPickerOpen, setIsCsvPickerOpen] = useState(false);
+
+
 
   // Subscribe to the centralized Firestore listener (two-tier sort:
   // New Inquiry / New Request pinned to the top by createdAt, all others by eventDate desc)
@@ -179,10 +187,17 @@ export default function EventsPipeline({
     [totalPages],
   );
 
-  // Trigger a client-side CSV download from the active filtered pipeline dataset
-  const handleExportCsv = () => {
+  // Open the CSV column picker instead of downloading immediately
+  const handleOpenCsvPicker = () => {
     if (filteredEvents.length === 0) return;
-    exportBookingsToCsv(filteredEvents);
+    setIsCsvPickerOpen(true);
+  };
+
+  // Serialize only the columns and BOM preference chosen in the picker modal
+  const handleConfirmCsvExport = ({ selectedKeys, includeBom }) => {
+    setIsCsvPickerOpen(false);
+    if (filteredEvents.length === 0) return;
+    exportBookingsToCsv(filteredEvents, { selectedKeys, includeBom }, env);
   };
 
   const rangeStart = filteredEvents.length === 0 ? 0 : (safePage - 1) * PAGE_SIZE + 1;
@@ -202,17 +217,18 @@ export default function EventsPipeline({
 
         <button
           type="button"
-          onClick={handleExportCsv}
+          onClick={handleOpenCsvPicker}
           disabled={filteredEvents.length === 0}
           className="btn-console-action"
           title={
             filteredEvents.length === 0
               ? 'No bookings available to export'
-              : `Export ${filteredEvents.length} booking records to CSV`
+              : `Choose columns and export ${filteredEvents.length} booking records to CSV`
           }
         >
           Export CSV
         </button>
+
       </div>
 
       {/* Search & Filter Controls */}
@@ -371,6 +387,20 @@ export default function EventsPipeline({
           </button>
         </div>
       </div>
+
+      {/* Export-time column picker scoped to the currently filtered bookings */}
+      <CsvColumnPickerModal
+        isOpen={isCsvPickerOpen}
+        title="Export Events CSV"
+        subtitle={`Exporting ${filteredEvents.length} filtered ${filteredEvents.length === 1 ? 'booking' : 'bookings'
+          } (${env.toUpperCase()}).`}
+        columnMeta={BOOKING_CSV_COLUMN_META}
+        storageKey={`aw_events_csv_columns_${env}`}
+        defaultIncludeBom={true}
+        onClose={() => setIsCsvPickerOpen(false)}
+        onConfirm={handleConfirmCsvExport}
+      />
     </div>
   );
 }
+

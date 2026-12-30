@@ -14,16 +14,16 @@ import {
     LEAD_SOURCE_OPTIONS,
     SOCIAL_PLATFORM_OPTIONS,
     getLeadSourcePlaceholder,
-} from '../../constants/bookingOptions';
-import { submitBookingIntake } from '../../services/intakeService';
+} from '../../../constants/bookingOptions';
+import { submitBookingIntake } from '../../../services/intakeService';
 import {
     findClientByContact,
     normalizeEmail,
     normalizePhoneDigits,
     upsertClientFromContact,
     appendBookingToClient,
-} from '../../services/clientService';
-import { findActiveBookingsByContact } from '../../services/eventService';
+} from '../../../services/clientService';
+import { findActiveBookingsByContact } from '../../../services/eventService';
 
 
 const DRAFT_STORAGE_KEY = 'manualBookingIntakeDraft';

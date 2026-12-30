@@ -1,25 +1,25 @@
 import React, { useState, useEffect } from 'react';
 import { X, Save } from 'lucide-react';
-import { auth } from '../../firebaseClient';
-import { updateBooking } from '../../services/eventService';
+import { auth } from '../../../firebaseClient';
+import { updateBooking } from '../../../services/eventService';
 import {
   upsertClientFromContact,
   appendBookingToClient,
-} from '../../services/clientService';
-import ClientStatusBadge from './ClientStatusBadge';
+} from '../../../services/clientService';
+import ClientStatusBadge from '../shared/ClientStatusBadge';
 import {
   getAllowedBookingStatusOptions,
   getTicketStatusPillClass,
-} from '../../constants/bookingOptions';
+} from '../../../constants/bookingOptions';
 import {
   resolveActiveUserName,
   createAuditHistoryEntry,
-} from '../../utils/auditUtils';
+} from '../../../utils/auditUtils';
 import {
   resolveInitialIsTicketed,
   resolveInitialTicketStatus,
   buildBookingAudit,
-} from '../../utils/bookingAudit';
+} from '../../../utils/bookingAudit';
 import EventContactDetails from './EventContactDetails';
 import EventCoreDetails from './EventCoreDetails';
 import EventFinancialDetails from './EventFinancialDetails';

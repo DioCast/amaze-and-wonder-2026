@@ -14,12 +14,12 @@ import {
 } from 'lucide-react';
 import DashboardOverview from './dashboard/DashboardOverview';
 import { auth } from '../../firebaseClient';
-import AdminLogin from './AdminLogin';
-import SitePreviews from './SitePreviews';
-import EventManagement from './EventManagement';
-import LeadManagement from './LeadManagement';
-import ClientManagement from './ClientManagement';
-import SettingsManagement from './SettingsManagement';
+import AdminLogin from './auth/AdminLogin';
+import SitePreviews from './previews/SitePreviews';
+import EventManagement from './events/EventManagement';
+import LeadManagement from './leads/LeadManagement';
+import ClientManagement from './clients/ClientManagement';
+import SettingsManagement from './settings/SettingsManagement';
 
 
 const WARNING_DELAY_MS = 9 * 60 * 1000; // 9 minutes of inactivity
