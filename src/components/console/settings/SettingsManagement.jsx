@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
-import NotificationSettings from './NotificationSettings';
+import SettingsEmailNotifications from './SettingsEmailNotifications';
+import SettingsPromoPopup from './SettingsPromoPopup';
 
 const SETTINGS_TABS = [
-    { id: 'notifications', label: 'Notifications' },
+    { id: 'notifications', label: 'Email Notifications' },
+    { id: 'promo', label: 'Promo Popup' },
 ];
 
 /**
@@ -17,7 +19,8 @@ export default function SettingsManagement({
     const [activeTab, setActiveTab] = useState('notifications');
 
     return (
-        <div className="w-full text-white">
+        <div className="settings-management-shell">
+
             {/* Parent Module Header & Tab Switcher */}
             <div className="section-header section-header--with-actions">
                 <div className="section-header-text">
@@ -51,13 +54,18 @@ export default function SettingsManagement({
             {/* Active Settings Tab */}
             <div className="settings-stage-card">
                 {activeTab === 'notifications' && (
-                    <NotificationSettings
+                    <SettingsEmailNotifications
+                        env={env}
+                        currentUserEmail={currentUserEmail}
+                    />
+                )}
+                {activeTab === 'promo' && (
+                    <SettingsPromoPopup
                         env={env}
                         currentUserEmail={currentUserEmail}
                     />
                 )}
             </div>
-
         </div>
     );
 }

@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
 import EventsGrid from '../../shared/EventsGrid';
 import MainContactForm from '../../main/MainContactForm';
+import PromoPopupPreview from './PromoPopupPreview';
 
 const PREVIEW_TABS = [
     { id: 'shows', label: 'Shows Grid' },
     { id: 'contact', label: 'Contact Form' },
+    { id: 'promo', label: 'Promo Popup' },
 ];
 
 /**
@@ -15,7 +17,7 @@ export default function SitePreviews({ env = 'test' }) {
     const [activeTab, setActiveTab] = useState('shows');
 
     return (
-        <div className="w-full text-white">
+        <div className="site-previews-shell">
             {/* Low-Profile Staging Toolbar */}
             <div className="preview-toolbar">
                 <div className="preview-toolbar-meta">
@@ -48,11 +50,9 @@ export default function SitePreviews({ env = 'test' }) {
 
             {/* Active Preview Module */}
             <div className="preview-stage-card">
-                {activeTab === 'shows' ? (
-                    <EventsGrid enableTabs env={env} />
-                ) : (
-                    <MainContactForm env={env} />
-                )}
+                {activeTab === 'shows' && <EventsGrid enableTabs env={env} />}
+                {activeTab === 'contact' && <MainContactForm env={env} />}
+                {activeTab === 'promo' && <PromoPopupPreview env={env} />}
             </div>
         </div>
     );

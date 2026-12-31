@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import {
     isValidAdminEmail,
-    subscribeToNotificationSettings,
+    subscribeToSettingsEmailNotifications,
     saveAdminNotificationEmails,
 } from '../../../services/settingsService';
 
@@ -33,7 +33,7 @@ function formatUpdatedAt(timestamp) {
  * Manages Firestore /settings/notifications (adminEmails[]) with safe
  * backend .env fallback when the list is empty.
  */
-export default function NotificationSettings({
+export default function SettingsEmailNotifications({
     env = 'test',
     currentUserEmail = '',
 }) {
@@ -47,7 +47,7 @@ export default function NotificationSettings({
     const [statusMsg, setStatusMsg] = useState('');
 
     useEffect(() => {
-        const unsubscribe = subscribeToNotificationSettings(
+        const unsubscribe = subscribeToSettingsEmailNotifications(
             (settings) => {
                 setSavedEmails(settings.adminEmails);
                 setDraftEmails(settings.adminEmails);
@@ -138,14 +138,14 @@ export default function NotificationSettings({
     const lastUpdatedLabel = formatUpdatedAt(meta.updatedAt);
 
     return (
-        <div className="bg-[#1a1a1a] border border-[#333] rounded-xl p-4 sm:p-5 text-white">
+        <div className="settings-card">
             {/* Header */}
-            <div className="flex items-start justify-between gap-3 border-b border-[#333] pb-3.5 mb-4 flex-wrap">
+            <div className="settings-card-header">
                 <div>
-                    <h3 className="forum text-xl font-bold text-white flex items-center gap-2">
-                        <Mail className="w-5 h-5 text-[#EAB308]" />
+                    <h3 className="forum settings-card-title">
+                        <Mail className="settings-card-title-icon" />
                         <span>
-                            Notification <span className="section-heading-accent">Settings</span>
+                            Email Notification <span className="section-heading-accent">Settings</span>
                         </span>
                     </h3>
                     <p className="section-guide">
@@ -153,26 +153,26 @@ export default function NotificationSettings({
                     </p>
                 </div>
 
-                <span className="px-2.5 py-1 text-xs font-semibold rounded bg-[#262626] text-gray-300 border border-[#444]">
+                <span className="settings-count-badge">
                     {draftEmails.length} {draftEmails.length === 1 ? 'Recipient' : 'Recipients'}
                 </span>
             </div>
 
             {/* Sandbox context note */}
             {env === 'test' && (
-                <div className="mb-4 px-3 py-2 rounded-md bg-amber-500/10 border border-[#EAB308]/35 text-xs text-amber-200 leading-relaxed">
+                <div className="settings-sandbox-note">
                     <strong>Sandbox Note:</strong> Test-mode emails still route to the backend{' '}
-                    <code className="text-[#EAB308]">.env</code> test override. Changes saved here apply to{' '}
+                    <code>.env</code> test override. Changes saved here apply to{' '}
                     <strong>Production</strong> alerts immediately.
                 </div>
             )}
 
             {loading ? (
-                <p className="text-sm text-gray-400 py-4">Loading notification settings...</p>
+                <p className="settings-loading-text">Loading notification settings...</p>
             ) : (
                 <>
                     {/* Add Recipient Form */}
-                    <form onSubmit={handleAddEmail} className="flex flex-col sm:flex-row gap-2 mb-3" noValidate>
+                    <form onSubmit={handleAddEmail} className="settings-add-form" noValidate>
                         <input
                             type="email"
                             value={newEmail}
@@ -182,49 +182,45 @@ export default function NotificationSettings({
                             }}
                             placeholder="Add admin email (e.g., anjo@amazeandwonder.com)"
                             disabled={isSaving}
-                            className="intake-input flex-1"
+                            className="intake-input settings-add-input"
                             aria-label="New admin notification email"
                         />
                         <button
                             type="submit"
                             disabled={isSaving || !newEmail.trim()}
-                            className="btn-console-action inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
+                            className="btn-console-action settings-add-btn"
                         >
-                            <Plus className="w-4 h-4" />
+                            <Plus className="settings-icon-md" />
                             <span>Add Recipient</span>
                         </button>
                     </form>
 
                     {inputError && (
-                        <p className="text-xs text-red-400 mb-3" role="alert">
+                        <p className="settings-input-error" role="alert">
                             {inputError}
                         </p>
                     )}
 
                     {/* Recipient List */}
-                    <div className="border border-[#2d2d2d] rounded-lg bg-[#151515] divide-y divide-[#2d2d2d] mb-4">
+                    <div className="settings-recipient-list">
                         {draftEmails.length === 0 ? (
-                            <div className="px-4 py-4 text-xs text-gray-400 leading-relaxed">
+                            <div className="settings-recipient-empty">
                                 No custom recipients configured in Firestore. Production alerts will safely fall back
-                                to the backend <code className="text-gray-300">ADMIN_NOTIFICATION_EMAIL</code> in{' '}
-                                <code className="text-gray-300">.env</code>.
+                                to the backend <code>ADMIN_NOTIFICATION_EMAIL</code> in <code>.env</code>.
                             </div>
                         ) : (
                             draftEmails.map((email) => (
-                                <div
-                                    key={email}
-                                    className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm"
-                                >
-                                    <span className="text-gray-200 truncate">{email}</span>
+                                <div key={email} className="settings-recipient-row">
+                                    <span className="settings-recipient-email">{email}</span>
                                     <button
                                         type="button"
                                         onClick={() => handleRemoveEmail(email)}
                                         disabled={isSaving}
-                                        className="text-gray-400 hover:text-red-400 transition-colors p-1 rounded cursor-pointer"
+                                        className="settings-remove-btn"
                                         title={`Remove ${email}`}
                                         aria-label={`Remove ${email}`}
                                     >
-                                        <Trash2 className="w-4 h-4" />
+                                        <Trash2 className="settings-icon-md" />
                                     </button>
                                 </div>
                             ))
@@ -232,10 +228,10 @@ export default function NotificationSettings({
                     </div>
 
                     {/* Action Bar & Audit Metadata */}
-                    <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#2d2d2d]">
-                        <div className="text-xs text-gray-400">
+                    <div className="settings-action-bar">
+                        <div className="settings-action-status">
                             {isDirty ? (
-                                <span className="text-[#EAB308] font-semibold">Unsaved changes</span>
+                                <span className="settings-status-unsaved">Unsaved changes</span>
                             ) : lastUpdatedLabel ? (
                                 <span>
                                     Last saved {lastUpdatedLabel}
@@ -246,15 +242,15 @@ export default function NotificationSettings({
                             )}
                         </div>
 
-                        <div className="flex items-center gap-2">
+                        <div className="settings-action-buttons">
                             {isDirty && (
                                 <button
                                     type="button"
                                     onClick={handleReset}
                                     disabled={isSaving}
-                                    className="btn-console-action inline-flex items-center gap-1.5"
+                                    className="btn-console-action settings-action-btn"
                                 >
-                                    <RotateCcw className="w-3.5 h-3.5" />
+                                    <RotateCcw className="settings-icon-sm" />
                                     <span>Reset</span>
                                 </button>
                             )}
@@ -263,11 +259,9 @@ export default function NotificationSettings({
                                 type="button"
                                 onClick={handleSave}
                                 disabled={isSaving || !isDirty}
-                                className="gold-button rounded-lg px-6 py-3 text-sm font-semibold inline-flex items-center gap-2"
+                                className="gold-button settings-save-btn"
                             >
-
-
-                                <Save className="w-4 h-4" />
+                                <Save className="settings-icon-md" />
                                 <span>{isSaving ? 'Saving...' : 'Save Changes'}</span>
                             </button>
                         </div>
@@ -275,14 +269,14 @@ export default function NotificationSettings({
 
                     {/* Feedback Banners */}
                     {status === 'success' && (
-                        <div className="intake-alert intake-alert--success mt-3" role="status">
+                        <div className="intake-alert intake-alert--success" role="status">
                             <CheckCircle2 className="lead-alert-icon" />
                             <span>{statusMsg}</span>
                         </div>
                     )}
 
                     {status === 'error' && (
-                        <div className="intake-alert intake-alert--error mt-3" role="status">
+                        <div className="intake-alert intake-alert--error" role="status">
                             <AlertCircle className="lead-alert-icon" />
                             <span>{statusMsg}</span>
                         </div>

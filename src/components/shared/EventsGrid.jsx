@@ -67,8 +67,8 @@ export default function EventsGrid({
     }, [currentVariant, env, activeConfig]);
 
     return (
-        <div className="w-full text-white">
-            <div className={`section-header ${enableTabs ? 'section-header--with-actions' : ''}`}>
+        <div className="events-grid-shell">
+            <div className={`section-header ${enableTabs ? 'section-header--with-subtabs' : ''}`}>
                 <div className="section-header-text">
                     <h2 className="forum intake-heading">
                         {activeConfig.headingPrefix}{' '}
@@ -80,7 +80,7 @@ export default function EventsGrid({
                 </div>
 
                 {enableTabs && (
-                    <div className="tab-bar" role="tablist" aria-label="Event schedule view">
+                    <div className="subtab-bar" role="tablist" aria-label="Event schedule view">
                         {['upcoming', 'past'].map((tabKey) => {
                             const isActive = currentVariant === tabKey;
                             return (
@@ -90,7 +90,7 @@ export default function EventsGrid({
                                     role="tab"
                                     aria-selected={isActive}
                                     onClick={() => setActiveTab(tabKey)}
-                                    className={`tab-btn ${isActive ? 'tab-btn--active' : ''}`}
+                                    className={`subtab-btn ${isActive ? 'subtab-btn--active' : ''}`}
                                 >
                                     {GRID_CONFIG[tabKey].tabLabel}
                                 </button>
@@ -101,16 +101,16 @@ export default function EventsGrid({
             </div>
 
             {isLoading ? (
-                <div className="text-center text-gray-400 py-10">
+                <div className="events-grid-state">
                     {activeConfig.loadingText}
                 </div>
             ) : events.length === 0 ? (
-                <div className="text-center text-gray-500 py-10">
+                <div className="events-grid-state events-grid-state--empty">
                     {activeConfig.emptyText}
                 </div>
             ) : (
                 /* Mobile: 1 col, Tablet: 2 cols, Desktop: 4 cols (matches service limit(4)) */
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 items-stretch">
+                <div className="events-grid-cards">
                     {events.map((event) => (
                         <EventCard key={event.id} event={event} variant={currentVariant} />
                     ))}

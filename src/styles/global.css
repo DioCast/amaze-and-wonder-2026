@@ -14,6 +14,7 @@
    [09] Lead Management — Manual Intake, Conversion Mode & Lead Manager
    [10] Client Management — Workspace, Directory & Client Manager
    [11] Dashboard (Command Center) — Overview, Analytics & Charts
+   [12] Promo Popup - Dual-mode Modal & Entrance Animations
    ========================================================================== */
 
 
@@ -214,6 +215,40 @@ body {
   border: 1px solid #555555;
 }
 
+/* EventsGrid outer shell, loading/empty states & responsive 1/2/4-col card grid */
+.events-grid-shell {
+  width: 100%;
+  color: #ffffff;
+}
+
+.events-grid-state {
+  text-align: center;
+  color: #9ca3af;
+  padding: 2.5rem 0;
+}
+
+.events-grid-state--empty {
+  color: #6b7280;
+}
+
+.events-grid-cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: stretch;
+}
+
+@media (min-width: 768px) {
+  .events-grid-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .events-grid-cards {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
 
 /* ==========================================================================
    [04] SHARED UI PRIMITIVES — BUTTONS, HEADERS, PILLS, SCROLLBARS & MODALS
@@ -700,7 +735,7 @@ body {
 /* ==========================================================================
    [05] SHARED FORMS — INTAKE & CONTACT FORM SYSTEM
    Used by: MainContactForm, EventManualBookingIntake, LeadManualIntake,
-            ClientManualIntake, NotificationSettings
+            ClientManualIntake, SettingsEmailNotifications
    ========================================================================== */
 
 .intake-grid {
@@ -1405,6 +1440,11 @@ input[type="time"]::-webkit-calendar-picker-indicator {
   }
 }
 
+.site-previews-shell {
+  width: 100%;
+  color: #ffffff;
+}
+
 /* Low-profile staging toolbar (replaces big H2 so public headings stay dominant) */
 .preview-toolbar {
   display: flex;
@@ -1849,6 +1889,239 @@ input[type="time"]::-webkit-calendar-picker-indicator {
   }
 }
 
+/* --- Settings Management & Email Notifications --- */
+.settings-management-shell {
+  width: 100%;
+  color: #ffffff;
+}
+
+.settings-card {
+  background-color: #1a1a1a;
+  border: 1px solid #333;
+  border-radius: 0.75rem;
+  padding: 1rem;
+  color: #ffffff;
+}
+
+@media (min-width: 640px) {
+  .settings-card {
+    padding: 1.25rem;
+  }
+}
+
+.settings-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  border-bottom: 1px solid #333;
+  padding-bottom: 0.875rem;
+  margin-bottom: 1rem;
+}
+
+.settings-card-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #ffffff;
+  margin: 0;
+}
+
+.settings-card-title-icon {
+  width: 1.25rem;
+  height: 1.25rem;
+  color: #eab308;
+  flex-shrink: 0;
+}
+
+.settings-count-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.625rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  border-radius: 0.25rem;
+  background-color: #262626;
+  color: #d1d5db;
+  border: 1px solid #444;
+  white-space: nowrap;
+}
+
+.settings-sandbox-note {
+  margin-bottom: 1rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.375rem;
+  background-color: rgba(245, 158, 11, 0.1);
+  border: 1px solid rgba(234, 179, 8, 0.35);
+  font-size: 0.75rem;
+  color: #fde68a;
+  line-height: 1.6;
+}
+
+.settings-sandbox-note code {
+  color: #eab308;
+}
+
+.settings-loading-text {
+  font-size: 0.875rem;
+  color: #9ca3af;
+  padding: 1rem 0;
+}
+
+.settings-icon-sm {
+  width: 0.875rem;
+  height: 0.875rem;
+  flex-shrink: 0;
+}
+
+.settings-icon-md {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+}
+
+/* Add Recipient Form */
+.settings-add-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+@media (min-width: 640px) {
+  .settings-add-form {
+    flex-direction: row;
+    align-items: stretch;
+  }
+}
+
+.settings-add-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.settings-add-btn {
+  justify-content: center;
+  gap: 0.375rem;
+}
+
+.settings-input-error {
+  font-size: 0.75rem;
+  color: #f87171;
+  margin: 0 0 0.75rem;
+}
+
+/* Recipient List */
+.settings-recipient-list {
+  border: 1px solid #2d2d2d;
+  border-radius: 0.5rem;
+  background-color: #151515;
+  margin-bottom: 1rem;
+  overflow: hidden;
+}
+
+.settings-recipient-empty {
+  padding: 1rem;
+  font-size: 0.75rem;
+  color: #9ca3af;
+  line-height: 1.6;
+}
+
+.settings-recipient-empty code {
+  color: #d1d5db;
+}
+
+.settings-recipient-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.625rem 1rem;
+  font-size: 0.875rem;
+}
+
+.settings-recipient-row + .settings-recipient-row {
+  border-top: 1px solid #2d2d2d;
+}
+
+.settings-recipient-email {
+  color: #e5e7eb;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.settings-remove-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.25rem;
+  border: none;
+  border-radius: 0.25rem;
+  background: transparent;
+  color: #9ca3af;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: color 150ms ease;
+}
+
+.settings-remove-btn:hover:not(:disabled) {
+  color: #f87171;
+}
+
+.settings-remove-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Action Bar & Matched Button Heights */
+.settings-action-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid #2d2d2d;
+}
+
+.settings-action-status {
+  font-size: 0.75rem;
+  color: #9ca3af;
+}
+
+.settings-status-unsaved {
+  color: #eab308;
+  font-weight: 600;
+}
+
+.settings-action-buttons {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.settings-action-btn,
+.settings-save-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 2.5rem;
+  padding: 0 1rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  border-radius: 0.5rem;
+  line-height: 1;
+}
+
+.settings-save-btn {
+  padding: 0 1.25rem;
+}
 
 /* ==========================================================================
    [08] EVENT MANAGEMENT — PANES, FOOTER & SUB-SECTION CARDS
@@ -4297,4 +4570,744 @@ input[type="time"]::-webkit-calendar-picker-indicator {
   .dashboard-subsource-label {
     padding-left: 1.45rem;
   }
+}
+
+/* ==========================================================================
+   [12] PROMO POPUP — DUAL-MODE MODAL & ENTRANCE ANIMATIONS
+   Used by: PromoPopup.jsx (MainSite full-screen & SitePreviews contained)
+   ========================================================================== */
+
+.promo-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background-color: rgba(0, 0, 0, 0.82);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+  cursor: default;
+}
+
+.promo-backdrop--contained {
+  position: absolute;
+  z-index: 20;
+  padding: 1rem;
+}
+
+.promo-backdrop--clickable {
+  cursor: pointer;
+}
+
+.promo-modal {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--promo-size, 80%);
+  max-height: 100%;
+  width: auto;
+  max-width: 92%;
+  border-radius: 0.875rem;
+  overflow: hidden;
+  background-color: #141414;
+  border: 1px solid #444;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
+  cursor: default;
+}
+
+.promo-flyer-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  width: auto;
+  max-width: 100%;
+  cursor: pointer;
+}
+
+.promo-flyer-img {
+  display: block;
+  height: 100%;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+.promo-backdrop--contained .promo-flyer-img {
+  max-height: 100%;
+}
+
+.promo-close-btn {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  z-index: 10;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background-color: rgba(0, 0, 0, 0.65);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.promo-close-btn:hover {
+  background-color: rgba(0, 0, 0, 0.88);
+  border-color: #eab308;
+  color: #eab308;
+}
+
+.promo-countdown-pill {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 10;
+  padding: 0.25rem 0.6rem;
+  border-radius: 9999px;
+  background-color: rgba(0, 0, 0, 0.72);
+  border: 1px solid rgba(234, 179, 8, 0.45);
+  color: #fde047;
+  font-size: 0.72rem;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+/* Entrance Animations */
+@keyframes promoFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes promoSlideUp {
+  from { opacity: 0; transform: translateY(36px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes promoZoomIn {
+  from { opacity: 0; transform: scale(0.84); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes promoSpinIn {
+  from { opacity: 0; transform: scale(0.7) rotate(-14deg); }
+  to { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+
+.promo-anim--fade {
+  animation: promoFadeIn var(--promo-anim-duration, 0.7s) ease-out both;
+}
+
+.promo-anim--slide-up {
+  animation: promoSlideUp var(--promo-anim-duration, 0.7s) cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.promo-anim--zoom {
+  animation: promoZoomIn var(--promo-anim-duration, 0.7s) cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.promo-anim--spin {
+  animation: promoSpinIn var(--promo-anim-duration, 0.7s) cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .promo-anim--fade,
+  .promo-anim--slide-up,
+  .promo-anim--zoom,
+  .promo-anim--spin {
+    animation: none;
+  }
+}
+
+/* Lets .subtab-bar own the single divider line so .section-header doesn't draw a second border */
+.section-header--with-subtabs {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+/* --- Site Previews: lightweight underline sub-tabs (flush left) --- */
+.subtab-bar {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  border-bottom: 1px solid #333;
+  margin-top: 0.75rem;
+}
+
+.subtab-btn {
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  padding: 0.45rem 0.1rem;
+  margin-bottom: -1px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: #9ca3af;
+  cursor: pointer;
+  transition: color 0.2s, border-color 0.2s;
+}
+
+.subtab-btn:hover {
+  color: #e5e7eb;
+}
+
+.subtab-btn--active {
+  color: #eab308;
+  border-bottom-color: #eab308;
+  font-weight: 600;
+}
+
+/* --- Promo Popup Preview header & left-aligned playback bar --- */
+.promo-preview-header {
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid #333;
+  margin-bottom: 0.25rem;
+}
+
+.promo-preview-title {
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.15;
+  color: #ffffff;
+  margin: 0;
+}
+
+.promo-preview-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.6rem 0.85rem;
+  border-radius: 0.5rem;
+  background-color: #161616;
+  border: 1px solid #2d2d2d;
+}
+
+.promo-preview-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.promo-preview-btn {
+  font-size: 0.78rem;
+  padding: 0.35rem 0.75rem;
+  min-height: 2rem;
+}
+
+.promo-preview-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+  color: #d1d5db;
+}
+
+.promo-unsaved-badge {
+  padding: 0.2rem 0.5rem;
+  border-radius: 0.25rem;
+  background-color: rgba(234, 179, 8, 0.14);
+  border: 1px solid rgba(234, 179, 8, 0.4);
+  color: #eab308;
+  font-weight: 600;
+}
+
+/* --- SettingsPromoPopup action bar & aligned buttons --- */
+.promo-action-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid #2d2d2d;
+}
+
+.promo-action-left {
+  display: flex;
+  align-items: center;
+}
+
+.promo-action-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.45rem;
+  margin-left: auto;
+}
+
+.promo-action-status {
+  font-size: 0.75rem;
+  color: #9ca3af;
+  text-align: right;
+}
+
+.promo-status-unsaved {
+  color: #eab308;
+  font-weight: 600;
+}
+
+.promo-action-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.promo-action-btn,
+.promo-save-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 2.5rem;
+  padding: 0 1rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  border-radius: 0.5rem;
+  line-height: 1;
+}
+
+.promo-save-btn {
+  padding: 0 1.25rem;
+}
+
+/* --- Production Status equal-height grid --- */
+.promo-prod-grid {
+  display: grid;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+  gap: 1rem;
+  align-items: stretch;
+}
+
+@media (min-width: 768px) {
+  .promo-prod-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.promo-prod-grid > label.intake-checkbox-row {
+  height: 100%;
+}
+
+.promo-preview-stage {
+  position: relative;
+  width: 100%;
+  height: 560px;
+  border-radius: 0.75rem;
+  overflow: hidden;
+  border: 1px solid #383838;
+  background: #121212 url('/images/placeholder-website.png') top center / cover no-repeat;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (max-width: 640px) {
+  .promo-preview-stage {
+    height: 440px;
+  }
+}
+
+.promo-preview-hint-pill {
+  position: absolute;
+  bottom: 1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  padding: 0.45rem 0.9rem;
+  border-radius: 9999px;
+  background-color: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #e5e7eb;
+  font-size: 0.78rem;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.promo-preview-empty {
+  min-height: 320px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 2rem 1rem;
+  background-color: #1a1a1a;
+  border: 1px dashed #3a3a3a;
+  border-radius: 0.75rem;
+}
+
+.promo-slot-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.625rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  border-radius: 0.25rem;
+  background-color: #262626;
+  color: #d1d5db;
+  border: 1px solid #444;
+}
+
+.promo-slot-badge code {
+  color: #eab308;
+}
+
+/* --- SettingsPromoPopup: Card Shell, Controls & 4-Stop Speed Slider --- */
+.promo-settings-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.promo-settings-card {
+  background-color: #1a1a1a;
+  border: 1px solid #333;
+  border-radius: 0.75rem;
+  padding: 1rem;
+  color: #ffffff;
+}
+
+@media (min-width: 640px) {
+  .promo-settings-card {
+    padding: 1.25rem;
+  }
+}
+
+.promo-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  border-bottom: 1px solid #333;
+  padding-bottom: 0.875rem;
+  margin-bottom: 1rem;
+}
+
+.promo-card-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #ffffff;
+  margin: 0;
+}
+
+.promo-card-title-icon {
+  width: 1.25rem;
+  height: 1.25rem;
+  color: #eab308;
+  flex-shrink: 0;
+}
+
+.promo-card-header-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.promo-sandbox-banner {
+  margin-bottom: 1rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.375rem;
+  background-color: rgba(245, 158, 11, 0.1);
+  border: 1px solid rgba(234, 179, 8, 0.35);
+  font-size: 0.75rem;
+  color: #fde68a;
+  line-height: 1.6;
+}
+
+.promo-sandbox-banner code {
+  color: #eab308;
+}
+
+.promo-loading-text {
+  font-size: 0.875rem;
+  color: #9ca3af;
+  padding: 1rem 0;
+}
+
+/* Shared icon sizes inside Promo Settings & Preview buttons */
+.promo-icon-xs {
+  width: 0.75rem;
+  height: 0.75rem;
+  flex-shrink: 0;
+}
+
+.promo-icon-sm {
+  width: 0.875rem;
+  height: 0.875rem;
+  flex-shrink: 0;
+}
+
+.promo-icon-md {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+}
+
+/* Sliders (Popup Size & 4-Stop Snapping Animation Speed) */
+.promo-range-slider {
+  width: 100%;
+  accent-color: #eab308;
+  cursor: pointer;
+  margin-top: 0.5rem;
+}
+
+.promo-range-slider:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.promo-speed-stops {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem;
+  margin-top: 0.35rem;
+}
+
+.promo-speed-stop {
+  background: none;
+  border: none;
+  padding: 0.15rem 0.2rem;
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: #9ca3af;
+  cursor: pointer;
+  transition: color 150ms ease;
+}
+
+.promo-speed-stop:hover:not(:disabled) {
+  color: #e5e7eb;
+}
+
+.promo-speed-stop--active {
+  color: #eab308;
+  font-weight: 700;
+}
+
+.promo-speed-stop:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Checkbox Copy & Row Alignment */
+.promo-checkbox-title {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.promo-checkbox-desc {
+  display: block;
+  font-size: 0.75rem;
+  color: #9ca3af;
+  margin-top: 0.125rem;
+}
+
+.promo-row-center {
+  align-items: center;
+}
+
+/* Inline Instant Preview Wrapper & Footer */
+.promo-preview-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.promo-preview-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid #2d2d2d;
+}
+
+.promo-preview-footer-status {
+  font-size: 0.75rem;
+  color: #9ca3af;
+}
+
+/* Production Status Summary Card */
+.promo-prod-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  font-size: 0.75rem;
+  color: #d1d5db;
+  background-color: #151515;
+  border: 1px solid #2d2d2d;
+  border-radius: 0.5rem;
+  padding: 0.875rem;
+}
+
+.promo-prod-label {
+  color: #9ca3af;
+}
+
+.promo-prod-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  color: #e5e7eb;
+  word-break: break-all;
+}
+
+.promo-prod-link-row {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.promo-prod-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: #eab308;
+  text-decoration: none;
+  min-width: 0;
+}
+
+.promo-prod-link:hover {
+  text-decoration: underline;
+}
+
+.promo-prod-link-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* --- Compact 4-Column Rows for SettingsPromoPopup --- */
+.promo-row-4col {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.875rem;
+  align-items: start;
+}
+
+@media (min-width: 640px) {
+  .promo-row-4col {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .promo-row-4col {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.promo-row-4col--stretch {
+  align-items: stretch;
+}
+
+/* Vertically centers range sliders against neighboring .intake-input / .intake-select controls */
+.promo-slider-slot {
+  min-height: 2.75rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.promo-slider-slot .promo-range-slider {
+  margin-top: 0;
+}
+
+/* Tighter speed stop labels so all 4 fit cleanly inside a 1/4-width column */
+.promo-row-4col .promo-speed-stop {
+  font-size: 0.68rem;
+  padding: 0.1rem 0;
+}
+
+/* Compact equal-height checkbox cards for the 4-column behavior row */
+.promo-checkbox-card {
+  padding: 0.65rem 0.75rem;
+  gap: 0.55rem;
+  height: 100%;
+}
+
+.promo-checkbox-card .promo-checkbox-title {
+  font-size: 0.8125rem;
+  line-height: 1.25;
+}
+
+.promo-checkbox-card .promo-checkbox-desc {
+  font-size: 0.7rem;
+  line-height: 1.35;
+}
+
+.promo-duration-field {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.promo-duration-field--disabled {
+  opacity: 0.45;
+}
+
+/* --- PromoPopupPreview: Shell, Loading & Empty States --- */
+.promo-preview-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.promo-preview-loading {
+  font-size: 0.875rem;
+  color: #9ca3af;
+  padding: 2rem 0;
+  text-align: center;
+}
+
+.promo-preview-empty-icon {
+  width: 2rem;
+  height: 2rem;
+  color: #6b7280;
+  margin-bottom: 0.5rem;
+}
+
+.promo-preview-empty-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #ffffff;
+  margin: 0 0 0.25rem;
+}
+
+.promo-preview-empty-desc {
+  font-size: 0.875rem;
+  color: #9ca3af;
+  max-width: 28rem;
+  margin: 0;
+  line-height: 1.5;
+}
+
+.promo-preview-empty-code {
+  color: #e5e7eb;
+}
+
+.promo-preview-empty-code--accent {
+  color: #eab308;
 }

@@ -1,5 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Facebook, Instagram, Twitter, ChevronDown, Mail, Send, Menu, X, ArrowUp } from 'lucide-react';
+import PromoPopup from '../shared/PromoPopup';
+import {
+    subscribeToSettingsPromoPopup,
+    isPromoLiveActive,
+} from '../../services/settingsService';
+
 
 export default function MainSite() {
     // Paste all your public site state (scrollY, formData, mobileMenuOpen, etc.) 
@@ -15,15 +21,35 @@ export default function MainSite() {
         message: ''
     });
 
+    const [promoConfig, setPromoConfig] = useState(null);
     const [showPromo, setShowPromo] = useState(false);
+    const hasTriggeredPromoRef = useRef(false);
 
-    // Trigger the Pop-Up 2 seconds after loading
-    // useEffect(() => {
-    //   const timer = setTimeout(() => {
-    //     setShowPromo(false); // set to true to activaate
-    //   }, 2000);
-    //   return () => clearTimeout(timer);
-    // }, []);
+    // Subscribe to live promo popup settings (/settings/promoPopup -> live)
+    useEffect(() => {
+        const unsubscribe = subscribeToSettingsPromoPopup((data) => {
+            setPromoConfig(data.live);
+        });
+        return () => unsubscribe();
+    }, []);
+
+    // Trigger the popup once per visit after delaySeconds when live & unexpired
+    useEffect(() => {
+        if (!promoConfig || !isPromoLiveActive(promoConfig)) {
+            setShowPromo(false);
+            return undefined;
+        }
+
+        if (hasTriggeredPromoRef.current) return undefined;
+
+        const delayMs = Math.max(0, Number(promoConfig.delaySeconds) || 0) * 1000;
+        const timer = setTimeout(() => {
+            hasTriggeredPromoRef.current = true;
+            setShowPromo(true);
+        }, delayMs);
+
+        return () => clearTimeout(timer);
+    }, [promoConfig]);
 
     useEffect(() => {
         const handleScroll = () => setScrollY(window.scrollY);
@@ -628,65 +654,11 @@ export default function MainSite() {
             </button>
 
             {/* --- PROMOTIONAL POP-UP --- */}
-            {showPromo && (
-                <div
-                    onClick={() => setShowPromo(false)} /* 1. Clicking the background closes it */
-                    style={{
-                        position: 'fixed', inset: 0, zIndex: 100,
-                        backgroundColor: 'rgba(0,0,0,0.85)',
-                        display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        padding: '1rem', backdropFilter: 'blur(5px)',
-                        cursor: 'pointer' /* Shows hand icon on background */
-                    }}
-                >
-                    <div
-                        onClick={(e) => e.stopPropagation()} /* 2. Clicking inside STOPS it from closing */
-                        style={{
-                            position: 'relative', backgroundColor: '#232121',
-                            maxWidth: '500px', width: '100%', borderRadius: '1rem',
-                            boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)', overflow: 'hidden',
-                            border: '1px solid #444', animation: 'fadeIn 0.5s ease-out',
-                            cursor: 'default' /* Revert cursor to normal inside the box */
-                        }}
-                    >
-                        {/* Close Button */}
-                        <button
-                            onClick={() => setShowPromo(false)}
-                            style={{
-                                position: 'absolute', top: '1rem', right: '1rem',
-                                backgroundColor: 'rgba(0,0,0,0.5)', color: '#FFF', border: 'none',
-                                borderRadius: '50%', padding: '0.5rem', cursor: 'pointer', zIndex: 10
-                            }}
-                        >
-                            <X size={24} />
-                        </button>
-
-                        {/* Flyer Image */}
-                        <img
-                            src="/images/magic101-flyer.png"
-                            alt="Magic 101 Course Flyer"
-                            style={{ width: '100%', height: 'auto', display: 'block' }}
-                        />
-
-                        {/* Content & Action */}
-                        <div style={{ padding: '2rem', textAlign: 'center' }}>
-                            <h3 className="abril-fatface" style={{ fontSize: '2rem', color: '#EAB308', marginBottom: '0.5rem' }}>
-                                Join Magic 101!
-                            </h3>
-                            <p style={{ color: '#D1D5DB', marginBottom: '1.5rem', fontSize: '1.1rem' }}>
-                                Starts Feb 11, 2026 in San Diego. <br />Spots are limited!
-                            </p>
-                            <button
-                                onClick={() => window.open('https://docs.google.com/forms/d/e/1FAIpQLSdh3jITlDhyaJVa3hsMfWeYrfqFs9kNKSemVrhRgfZP6vK8bg/viewform', '_blank')}
-                                className="gold-button"
-                                style={{ width: '100%', padding: '1rem', fontSize: '1.2rem', fontWeight: 'bold', borderRadius: '0.5rem' }}
-                            >
-                                Enroll Now
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
+            <PromoPopup
+                config={promoConfig}
+                isOpen={showPromo}
+                onClose={() => setShowPromo(false)}
+            />
 
         </div>
     );
